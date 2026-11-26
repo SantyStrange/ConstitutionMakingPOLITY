@@ -1,0 +1,1483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>RRB CBT - POLITY-CONSTITUTION </title>
+<style>
+    :root {
+        --bg-color: #121212;
+        --surface-color: #1e1e1e;
+        --primary-cyan: #369BFF;
+        --primary-blue: #2979ff;
+        --text-primary: #ffffff;
+        --text-secondary: #b3b3b3;
+        --border-color: #333333;
+        
+        --color-not-visited: #9e9e9e;
+        --color-not-answered: #f44336;
+        --color-answered: #4caf50;
+        --color-marked: #9c27b0;
+    }
+    
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    
+    /* 100dvh prevents mobile browser URL bars from hiding the bottom elements */
+    body { background-color: var(--bg-color); color: var(--text-primary); height: 100vh; height: 100dvh; overflow: hidden; display: flex; flex-direction: column; }
+    
+    /* Views */
+    .view { display: none; flex-direction: column; height: 100%; overflow: hidden; }
+    .view.active { display: flex; }
+    
+    /* Landing Page */
+    .landing-container { max-width: 800px; margin: auto; padding: 40px 20px; text-align: center; overflow-y: auto; }
+    .landing-container h1 { color: var(--primary-cyan); font-size: 2rem; margin-bottom: 20px; }
+    .instructions { background: var(--surface-color); border: 1px solid var(--border-color); border-radius: 10px; padding: 25px; text-align: left; margin-bottom: 30px; line-height: 1.6; }
+    .instructions h3 { color: var(--primary-cyan); margin-bottom: 15px; }
+    .instructions ul { margin-left: 20px; }
+    .start-btn { background: var(--primary-blue); color: #fff; border: none; padding: 15px 30px; font-size: 1.2rem; font-weight: bold; border-radius: 5px; cursor: pointer; transition: 0.2s; text-transform: uppercase; }
+    .start-btn:hover { background: #1565c0; transform: scale(1.05); }
+
+    /* Header */
+    .header { background-color: var(--surface-color); border-bottom: 2px solid var(--primary-cyan); padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; z-index: 50; box-shadow: 0 4px 6px rgba(0,0,0,0.3); }
+    .header h1 { font-size: 1.2rem; font-weight: 600; color: var(--primary-cyan); }
+    .timer-container { font-size: 1.2rem; font-weight: bold; background: #2a2a2a; padding: 5px 15px; border-radius: 5px; border: 1px solid var(--primary-blue); }
+    
+    /* Mobile Top Bar (Toggle Palette & Submit) */
+    .mobile-top-bar { display: none; width: 100%; flex-shrink: 0; z-index: 40; border-bottom: 1px solid var(--border-color); }
+    .mobile-top-bar button { flex: 1; padding: 12px; border: none; font-weight: bold; font-size: 0.95rem; cursor: pointer; text-transform: uppercase; }
+    .btn-toggle-top { background: #2a2a2a; color: var(--primary-cyan); border-right: 1px solid var(--border-color) !important; }
+    .btn-submit-top { background: var(--color-answered); color: #fff; }
+
+    /* Main Layout */
+    .main-container { display: flex; flex: 1; overflow: hidden; position: relative; }
+    
+    /* Quiz Left Panel */
+    .quiz-left-panel { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    
+    /* Question Scrolling Area */
+    .question-scroll-area { flex: 1; overflow-y: auto; padding: 20px; padding-bottom: 40px; }
+    .q-header { display: flex; justify-content: space-between; margin-bottom: 20px; font-weight: bold; font-size: 1.1rem; color: var(--primary-cyan); border-bottom: 1px solid var(--border-color); padding-bottom: 10px; }
+    .question-text { font-size: 1.1rem; line-height: 1.6; margin-bottom: 15px; }
+    .question-tamil { font-size: 1.1rem; line-height: 1.6; color: var(--primary-cyan); margin-bottom: 25px; }
+    
+    .options-list { display: flex; flex-direction: column; gap: 12px; }
+    .option-label { display: flex; align-items: center; padding: 12px 15px; background: #2a2a2a; border: 1px solid var(--border-color); border-radius: 8px; cursor: pointer; transition: 0.2s; }
+    .option-label:hover { border-color: var(--primary-cyan); background: #333; }
+    .option-label input { margin-right: 15px; transform: scale(1.2); accent-color: var(--primary-cyan); }
+    
+    /* Pinned Action Buttons Footer */
+    .action-buttons { flex-shrink: 0; display: flex; flex-wrap: wrap; gap: 10px; padding: 15px 20px; background: var(--surface-color); border-top: 1px solid var(--border-color); z-index: 10; box-shadow: 0 -4px 10px rgba(0,0,0,0.3); }
+    .btn { padding: 10px 15px; border: none; border-radius: 5px; font-weight: bold; cursor: pointer; transition: 0.2s; color: #fff; text-transform: uppercase; font-size: 0.85rem; display: flex; justify-content: center; align-items: center; text-align: center; }
+    .btn-prev { background: #424242; }
+    .btn-prev:hover { background: #616161; }
+    .btn-clear { background: #f44336; }
+    .btn-clear:hover { background: #d32f2f; }
+    .btn-mark { background: var(--color-marked); }
+    .btn-mark:hover { background: #7b1fa2; }
+    .btn-save { background: var(--primary-blue); margin-left: auto; }
+    .btn-save:hover { background: #1565c0; }
+
+    /* Palette Section */
+    .palette-section { width: 320px; background: var(--surface-color); border-left: 1px solid var(--border-color); display: flex; flex-direction: column; transition: transform 0.3s ease; flex-shrink: 0; }
+    .palette-header { padding: 15px; border-bottom: 1px solid var(--border-color); font-weight: bold; display: flex; justify-content: space-between; align-items: center; }
+    .palette-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; padding: 15px; overflow-y: auto; }
+    .q-bubble { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 0.9rem; color: #fff; background: var(--color-not-visited); border: 2px solid transparent; }
+    .q-bubble.active { border-color: var(--primary-cyan); transform: scale(1.1); box-shadow: 0 0 8px var(--primary-cyan); }
+    
+    .status-0 { background: var(--color-not-visited); color: #000; } 
+    .status-1 { background: var(--color-not-answered); } 
+    .status-2 { background: var(--color-answered); } 
+    .status-3 { background: var(--color-marked); } 
+    .status-4 { background: var(--color-marked); position: relative; } 
+    .status-4::after { content: ''; position: absolute; bottom: 2px; right: 2px; width: 8px; height: 8px; background: var(--color-answered); border-radius: 50%; border: 1px solid #fff; }
+
+    .legend { padding: 15px; font-size: 0.8rem; border-top: 1px solid var(--border-color); display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .legend-item { display: flex; align-items: center; gap: 5px; }
+    .legend-box { width: 15px; height: 15px; border-radius: 3px; }
+    .btn-submit-desktop { background: var(--color-answered); width: 100%; padding: 12px; }
+
+    /* Custom Modals (No native alerts) */
+    .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 2000; justify-content: center; align-items: center; padding: 20px; }
+    .modal-content { background: var(--surface-color); padding: 30px; border-radius: 10px; width: 100%; max-width: 500px; border: 1px solid var(--border-color); text-align: center; box-shadow: 0 5px 15px rgba(0,0,0,0.5); }
+    .modal-content h2 { color: var(--primary-cyan); margin-bottom: 20px; }
+    .modal-actions { display: flex; justify-content: center; gap: 15px; margin-top: 25px; }
+    
+    /* Results View */
+    .results-container { max-width: 900px; margin: auto; padding: 40px 20px; text-align: center; overflow-y: auto; width: 100%; }
+    .result-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; margin: 30px 0; }
+    .stat-box { background: #2a2a2a; padding: 20px; border-radius: 8px; border-bottom: 4px solid #666; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .stat-box.st-score { border-color: var(--primary-cyan); grid-column: span 2; }
+    .stat-box.st-correct { border-color: var(--color-answered); }
+    .stat-box.st-wrong { border-color: var(--color-not-answered); }
+    .stat-box h3 { font-size: 2.5rem; margin-bottom: 5px; }
+    .stat-box.st-score h3 { font-size: 3.5rem; color: var(--primary-cyan); }
+    
+    /* Tabbed Review Section */
+    #detailed-review-section { display: none; margin-top: 40px; }
+    .review-tabs { display: flex; gap: 10px; margin-bottom: 20px; justify-content: center; flex-wrap: wrap; }
+    .tab-btn { background: #2a2a2a; border: 1px solid var(--border-color); color: var(--text-secondary); padding: 12px 15px; border-radius: 5px; cursor: pointer; font-weight: bold; flex: 1; min-width: 110px; text-align: center; transition: 0.2s; }
+    .tab-btn:hover { background: #333; }
+    .tab-btn.active { color: #fff; border-bottom: 3px solid; }
+    .tab-btn[data-tab="correct"].active { border-color: var(--color-answered); background: rgba(76, 175, 80, 0.1); }
+    .tab-btn[data-tab="wrong"].active { border-color: var(--color-not-answered); background: rgba(244, 67, 54, 0.1); }
+    .tab-btn[data-tab="unattempted"].active { border-color: var(--color-not-visited); background: rgba(158, 158, 158, 0.1); }
+    
+    .tab-content { display: none; text-align: left; }
+    .tab-content.active { display: block; }
+    
+    .review-item { padding: 20px; background: #2a2a2a; margin-bottom: 15px; border-radius: 8px; border-left: 5px solid var(--border-color); }
+    .review-item.correct { border-left-color: var(--color-answered); }
+    .review-item.wrong { border-left-color: var(--color-not-answered); }
+    .review-item.unattempted { border-left-color: var(--color-not-visited); }
+    
+    .answer-tag { display: inline-block; padding: 4px 8px; border-radius: 4px; font-size: 0.85rem; font-weight: bold; margin-top: 10px; }
+    .tag-correct { background: rgba(76, 175, 80, 0.2); color: #81c784; border: 1px solid #4caf50; }
+    .tag-wrong { background: rgba(244, 67, 54, 0.2); color: #e57373; border: 1px solid #f44336; }
+    .tag-unattempted { background: rgba(158, 158, 158, 0.2); color: #e0e0e0; border: 1px solid #9e9e9e; }
+    
+    .explanation-box { margin-top: 12px; padding: 12px; background: #1e1e1e; border-radius: 5px; border-left: 3px solid var(--primary-cyan); font-size: 0.95rem; line-height: 1.5; color: #ddd; }
+
+    /* MOBILE SPECIFIC OVERRIDES */
+    @media (max-width: 768px) {
+        .mobile-top-bar { display: flex; }
+        .palette-section { position: absolute; top: 0; right: 0; height: 100%; transform: translateX(100%); z-index: 100; box-shadow: -5px 0 15px rgba(0,0,0,0.5); }
+        .palette-section.open { transform: translateX(0); }
+        
+        .result-grid { grid-template-columns: 1fr; }
+        .stat-box.st-score { grid-column: span 1; }
+        
+        .action-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            padding: 10px;
+            padding-bottom: max(10px, env(safe-area-inset-bottom));
+        }
+        .btn-save { grid-column: span 2; margin-left: 0; padding: 15px; font-size: 1.1rem; order: 1; }
+        .btn-mark { order: 2; padding: 12px; }
+        .btn-clear { order: 3; padding: 12px; }
+        .btn-prev { grid-column: span 2; order: 4; padding: 12px; }
+    }
+</style>
+</head>
+<body>
+
+<!-- VIEW 1: Landing Page -->
+<div id="view-landing" class="view active">
+    <div class="landing-container">
+        <h1>POLITY-CONSTITUTION</h1>
+        <div class="instructions">
+            <h3>📝 Instructions:</h3>
+            <ul>
+                <li><strong>Total Questions:</strong> 100 (Bilingual: English & Tamil).</li>
+                <li><strong>Time Allotted:</strong> 30 Minutes.</li>
+                <li><strong>Marking Scheme:</strong> +1 mark for correct answers, <strong>-0.33 marks</strong> for incorrect answers.</li>
+                <li>Questions are shuffled automatically for every attempt.</li>
+                <li>Use the Question Palette to navigate. You can Mark questions for review.</li>
+                <li>Ensure you have a stable connection. Do not refresh the page during the exam.</li>
+            </ul>
+        </div>
+        <button class="start-btn" onclick="startQuiz()">I am ready to begin</button>
+    </div>
+</div>
+
+<!-- VIEW 2: Main Quiz -->
+<div id="view-quiz" class="view">
+    
+    <div class="header">
+        <h1>POLITY CONSTITUTION</h1>
+        <div class="timer-container" id="timer">30:00</div>
+    </div>
+
+    <!-- Mobile Explicit Top Bar -->
+    <div class="mobile-top-bar">
+        <button class="btn-toggle-top" onclick="togglePalette()">☰ Question Palette</button>
+        <button class="btn-submit-top" onclick="showSubmitConfirm()">Submit Exam</button>
+    </div>
+
+    <div class="main-container">
+        
+        <!-- Question Panel (Scrollable content + Fixed Footer) -->
+        <div class="quiz-left-panel">
+            
+            <div class="question-scroll-area">
+                <div class="q-header">
+                    <span id="q-no">Question 1</span>
+                    <span style="color: var(--text-secondary); font-size: 0.9rem;">Negative Marks: -0.33</span>
+                </div>
+                
+                <div class="question-text" id="q-text-en">Loading...</div>
+                <div class="question-tamil" id="q-text-ta">ஏற்றுகிறது...</div>
+                
+                <div class="options-list" id="options-container"></div>
+            </div>
+            
+            <!-- Fixed Action Buttons Footer -->
+            <div class="action-buttons">
+                <button class="btn btn-save" onclick="saveAndNext()">Save & Next ►</button>
+                <button class="btn btn-mark" onclick="markAndNext()">Mark & Next</button>
+                <button class="btn btn-clear" onclick="clearResponse()">Clear</button>
+                <button class="btn btn-prev" onclick="prevQuestion()">◄ Previous</button>
+            </div>
+            
+        </div>
+        
+        <!-- Collapsible Palette -->
+        <div class="palette-section" id="palette">
+            <div class="palette-header">
+                <span>Question Palette</span>
+                <button onclick="togglePalette()" class="btn btn-prev" style="padding: 5px; display: none;" id="close-palette-btn">X</button>
+            </div>
+            <div class="palette-grid" id="palette-grid"></div>
+            <div class="legend">
+                <div class="legend-item"><div class="legend-box status-2"></div> Answered</div>
+                <div class="legend-item"><div class="legend-box status-1"></div> Not Answered</div>
+                <div class="legend-item"><div class="legend-box status-0"></div> Not Visited</div>
+                <div class="legend-item"><div class="legend-box status-3"></div> Marked</div>
+                <div class="legend-item"><div class="legend-box status-4"></div> Ans & Marked</div>
+            </div>
+            <div style="padding: 15px;">
+                <button class="btn btn-submit btn-submit-desktop" onclick="showSubmitConfirm()">SUBMIT EXAM</button>
+            </div>
+        </div>
+        
+    </div>
+</div>
+
+<!-- Custom Confirmation Modal -->
+<div class="modal-overlay" id="confirm-modal">
+    <div class="modal-content">
+        <h2>Submit Exam?</h2>
+        <p>Are you sure you want to submit? You will not be able to change your answers.</p>
+        <p id="unanswered-warning" style="color: var(--color-not-answered); margin-top: 10px; font-weight: bold; display: none;"></p>
+        <div class="modal-actions">
+            <button class="btn btn-prev" onclick="closeSubmitConfirm()">No, Go Back</button>
+            <button class="btn btn-submit" style="width: auto; margin-top: 0; padding: 10px 20px;" onclick="submitExam()">Yes, Submit</button>
+        </div>
+    </div>
+</div>
+
+<!-- VIEW 3: Results & Review -->
+<div id="view-results" class="view">
+    <div class="results-container">
+        <h1 style="color: var(--primary-cyan); font-size: 2.2rem; margin-bottom: 20px;">Exam Submitted Successfully</h1>
+        
+        <div class="result-grid">
+            <div class="stat-box st-score">
+                <div>Final Score</div>
+                <h3 id="res-score">0.00</h3>
+                <div style="color: var(--text-secondary); font-size: 0.9rem;" id="out-of-text">(Out of 100)</div>
+            </div>
+            <div class="stat-box st-correct">
+                <h3 id="res-correct">0</h3>
+                <div>Correct</div>
+            </div>
+            <div class="stat-box st-wrong">
+                <h3 id="res-wrong">0</h3>
+                <div>Incorrect</div>
+            </div>
+        </div>
+        
+        <p style="font-size: 1.1rem; color: var(--text-secondary); margin-bottom: 25px;">Unattempted Questions: <strong id="res-unattempted" style="color: #fff;">0</strong></p>
+        
+        <div style="display: flex; gap: 15px; justify-content: center; flex-wrap: wrap;" id="post-exam-actions">
+            <button class="btn btn-save" onclick="showDetailedReview()">View Detailed Review</button>
+            <button class="btn btn-prev" onclick="location.reload()">Restart Quiz</button>
+        </div>
+        
+        <!-- 3-Section Tabbed Review -->
+        <div id="detailed-review-section">
+            <h2 style="margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">Test Review</h2>
+            
+            <div class="review-tabs">
+                <button class="tab-btn" data-tab="correct" onclick="switchTab('correct')">Correct (<span id="tab-count-correct">0</span>)</button>
+                <button class="tab-btn" data-tab="wrong" onclick="switchTab('wrong')">Incorrect (<span id="tab-count-wrong">0</span>)</button>
+                <button class="tab-btn" data-tab="unattempted" onclick="switchTab('unattempted')">Unattempted (<span id="tab-count-unattempted">0</span>)</button>
+            </div>
+            
+            <div id="review-content-correct" class="tab-content"></div>
+            <div id="review-content-wrong" class="tab-content"></div>
+            <div id="review-content-unattempted" class="tab-content"></div>
+        </div>
+        
+    </div>
+</div>
+
+<script>
+  const baseQuizData = [
+    // ================= 80 STANDARD MCQS (Q1 - Q80) =================
+    // 1 (a: 0)
+    {
+        qE: "Which 1928 report, drafted by Motilal Nehru along with Sir Tej Bahadur Sapru and Jayakar, first demanded Dominion Status for India?",
+        qT: "மோதிலால் நேரு, சர் தேஜ் பகதூர் சப்ரு மற்றும் ஜெயகர் ஆகியோரால் 1928-இல் தயாரிக்கப்பட்டு இந்தியாவிற்கு முதன்முதலில் டொமினியன் அந்தஸ்து கோரிய அறிக்கை எது?",
+        oE: ["Nehru Report", "Simon Report", "Cripps Proposal", "August Offer"],
+        oT: ["நேரு அறிக்கை", "சைமன் அறிக்கை", "கிரிப்ஸ் முன்மொழிவு", "ஆகஸ்ட் கொடை"],
+        a: 0,
+        exp: "The 1928 Nehru Report (Motilal Nehru, Sir Tej Bahadur Sapru, and Jayakar) first demanded Dominion Status for India."
+    },
+    // 2 (a: 2)
+    {
+        qE: "In which year did Muhammad Ali Jinnah present his famous 'Fourteen Points'?",
+        qT: "முகமது அலி ஜின்னா தனது புகழ்பெற்ற 'பதினான்கு அம்சங்களை' எந்த ஆண்டு முன்வைத்தார்?",
+        oE: ["1927", "1928", "1929", "1933"],
+        oT: ["1927", "1928", "1929", "1933"],
+        a: 2,
+        exp: "Jinnah presented his 14 Points in 1929 following the Nehru Report of 1928."
+    },
+    // 3 (a: 1)
+    {
+        qE: "Who coined the term 'PAKSTAN' in 1933 representing Punjab, Afghania, Kashmir, Sindh, and Baluchistan?",
+        qT: "பஞ்சாப், ஆப்கானியா, காஷ்மீர், சிந்து மற்றும் பலுசிஸ்தான் ஆகியவற்றைக் குறிக்கும் 'பாக்ஸ்தான்' என்ற சொல்லை 1933-இல் உருவாக்கியவர் யார்?",
+        oE: ["Muhammad Ali Jinnah", "Choudhary Rahmat Ali", "Mohammad Iqbal", "Syed Ahmad Khan"],
+        oT: ["முகமது அலி ஜின்னா", "சௌத்ரி ரஹ்மத் அலி", "முகமது இக்பால்", "சையத் அகமது கான்"],
+        a: 1,
+        exp: "Choudhary Rahmat Ali coined the term 'PAKSTAN' in 1933."
+    },
+    // 4 (a: 3)
+    {
+        qE: "Who first put forward the idea of a Constituent Assembly for India in 1934?",
+        qT: "1934-ஆம் ஆண்டு இந்தியாவிற்கு ஒரு அரசியலமைப்பு நிர்ணய சபை வேண்டும் என்ற கருத்தை முதன்முதலில் முன்வைத்தவர் யார்?",
+        oE: ["Jawaharlal Nehru", "Dr. B. R. Ambedkar", "Mahatma Gandhi", "M. N. Roy"],
+        oT: ["ஜவஹர்லால் நேரு", "டாக்டர் பி. ஆர். அம்பேத்கர்", "மகாத்மா காந்தி", "எம். என். ராய்"],
+        a: 3,
+        exp: "M. N. Roy first proposed the idea of a Constituent Assembly in 1934."
+    },
+    // 5 (a: 2)
+    {
+        qE: "In which year did the Indian National Congress officially demand a Constituent Assembly to frame the Indian Constitution?",
+        qT: "இந்திய அரசியலமைப்பை உருவாக்க அரசியலமைப்பு நிர்ணய சபை வேண்டும் என இந்திய தேசிய காங்கிரஸ் எந்த ஆண்டு அதிகாரப்பூர்வமாகக் கோரியது?",
+        oE: ["1933", "1934", "1935", "1940"],
+        oT: ["1933", "1934", "1935", "1940"],
+        a: 2,
+        exp: "In 1935, the Indian National Congress officially demanded a Constituent Assembly to frame the Indian Constitution."
+    },
+    // 6 (a: 0)
+    {
+        qE: "Through which 1940 declaration did the British government accept the demand for a Constituent Assembly in principle?",
+        qT: "1940-ஆம் ஆண்டின் எந்த அறிவிப்பின் மூலம் அரசியலமைப்பு நிர்ணய சபைக்கான கோரிக்கையை பிரிட்டிஷ் அரசாங்கம் கொள்கை அளவில் ஏற்றுக்கொண்டது?",
+        oE: ["August Offer", "Cripps Proposal", "Cabinet Mission Plan", "Mountbatten Plan"],
+        oT: ["ஆகஸ்ட் கொடை", "கிரிப்ஸ் முன்மொழிவு", "அமைச்சரவைத் தூதுக்குழு திட்டம்", "மவுண்ட்பேட்டன் திட்டம்"],
+        a: 0,
+        exp: "The demand for a Constituent Assembly was accepted in principle by the British in the August Offer of 1940."
+    },
+    // 7 (a: 3)
+    {
+        qE: "On which date was 'Direct Action Day' observed under the leadership of Jinnah, starting in Kolkata and ending in Mumbai?",
+        qT: "கொல்கத்தாவில் தொடங்கி மும்பையில் முடிவடைந்த 'நேரடி நடவடிக்கை நாள்' ஜின்னா தலைமையில் எந்தத் தேதியில் அனுசரிக்கப்பட்டது?",
+        oE: ["2 September 1946", "9 December 1946", "3 June 1947", "16 August 1946"],
+        oT: ["செப்டம்பர் 2, 1946", "டிசம்பர் 9, 1946", "ஜூன் 3, 1947", "ஆகஸ்ட் 16, 1946"],
+        a: 3,
+        exp: "Direct Action Day was observed on 16 August 1946 under Jinnah's leadership."
+    },
+    // 8 (a: 1)
+    {
+        qE: "Which three British members comprised the Cabinet Mission Plan of 1946?",
+        qT: "1946-ஆம் ஆண்டின் அமைச்சரவைத் தூதுக்குழுத் திட்டத்தில் இடம்பெற்றிருந்த மூன்று பிரிட்டிஷ் உறுப்பினர்கள் யார்?",
+        oE: ["Lord Mountbatten, Clement Attlee, and Stafford Cripps", "Lord Pethick-Lawrence, Sir Stafford Cripps, and A. V. Alexander", "Lord Wavell, A. V. Alexander, and John Simon", "Sir Stafford Cripps, Lord Linlithgow, and Clement Attlee"],
+        oT: ["மவுண்ட்பேட்டன் பிரபு, கிளெமென்ட் அட்லி மற்றும் ஸ்டாஃபோர்ட் கிரிப்ஸ்", "பெத்திக்-லாரன்ஸ் பிரபு, சர் ஸ்டாஃபோர்ட் கிரிப்ஸ் மற்றும் ஏ. வி. அலெக்சாண்டர்", "வேவல் பிரபு, ஏ. வி. அலெக்சாண்டர் மற்றும் ஜான் சைமன்", "சர் ஸ்டாஃபோர்ட் கிரிப்ஸ், லின்லித்கோ பிரபு மற்றும் கிளெமென்ட் அட்லி"],
+        a: 1,
+        exp: "The Cabinet Mission Plan (1946) consisted of Lord Pethick-Lawrence, Sir Stafford Cripps, and A. V. Alexander, and it rejected the idea of two Constituent Assemblies."
+    },
+    // 9 (a: 1)
+    {
+        qE: "On which date was the Interim Government of India formed, functioning until 15 August 1947?",
+        qT: "ஆகஸ்ட் 15, 1947 வரை செயல்பட்ட இந்தியாவின் இடைக்கால அரசாங்கம் எந்தத் தேதியில் உருவாக்கப்பட்டது?",
+        oE: ["16 August 1946", "2 September 1946", "9 December 1946", "22 January 1947"],
+        oT: ["ஆகஸ்ட் 16, 1946", "செப்டம்பர் 2, 1946", "டிசம்பர் 9, 1946", "ஜனவரி 22, 1947"],
+        a: 1,
+        exp: "The Interim Government of India was formed on 2 September 1946 and functioned until 15 August 1947."
+    },
+    // 10 (a: 3)
+    {
+        qE: "On which date did the first meeting of the Constituent Assembly take place based on the Cabinet Mission Plan?",
+        qT: "அமைச்சரவைத் தூதுக்குழுத் திட்டத்தின் அடிப்படையில் அரசியலமைப்பு நிர்ணய சபையின் முதல் கூட்டம் எந்தத் தேதியில் நடைபெற்றது?",
+        oE: ["2 September 1946", "11 December 1946", "13 December 1946", "9 December 1946"],
+        oT: ["செப்டம்பர் 2, 1946", "டிசம்பர் 11, 1946", "டிசம்பர் 13, 1946", "டிசம்பர் 9, 1946"],
+        a: 3,
+        exp: "The Constituent Assembly held its first meeting on 9 December 1946."
+    },
+    // 11 (a: 0)
+    {
+        qE: "What was the total original strength of the Constituent Assembly under the Cabinet Mission Plan?",
+        qT: "அமைச்சரவைத் தூதுக்குழுத் திட்டத்தின் கீழ் அரசியலமைப்பு நிர்ணய சபையின் மொத்த ஆரம்ப உறுப்பினர் எண்ணிக்கை எவ்வளவு?",
+        oE: ["389", "299", "292", "211"],
+        oT: ["389", "299", "292", "211"],
+        a: 0,
+        exp: "The original strength was 389 members: 292 from British Provinces, 4 from Chief Commissioners' Provinces, and 93 from Princely States."
+    },
+    // 12 (a: 2)
+    {
+        qE: "How many members attended the first meeting of the Constituent Assembly after the Muslim League boycotted it?",
+        qT: "முஸ்லிம் லீக் புறக்கணித்ததைத் தொடர்ந்து அரசியலமைப்பு நிர்ணய சபையின் முதல் கூட்டத்தில் எத்தனை உறுப்பினர்கள் கலந்துகொண்டனர்?",
+        oE: ["284", "299", "211", "229"],
+        oT: ["284", "299", "211", "229"],
+        a: 2,
+        exp: "Because the Muslim League boycotted the first meeting on 9 December 1946, a total of 211 members were present."
+    },
+    // 13 (a: 3)
+    {
+        qE: "How many seats were originally allotted to the Princely States in the 389-member Constituent Assembly?",
+        qT: "389 உறுப்பினர்கள் கொண்ட அரசியலமைப்பு நிர்ணய சபையில் சுதேச சமஸ்தானங்களுக்கு முதலில் எத்தனை இடங்கள் ஒதுக்கப்பட்டன?",
+        oE: ["70", "73", "89", "93"],
+        oT: ["70", "73", "89", "93"],
+        a: 3,
+        exp: "Originally, 93 seats were allotted to Princely States (292 to British Provinces and 4 to Commissioners' Provinces)."
+    },
+    // 14 (a: 1)
+    {
+        qE: "What was the total membership of the Constituent Assembly of India after the Partition?",
+        qT: "இந்தியப் பிரிவினைக்குப் பிறகு அரசியலமைப்பு நிர்ணய சபையின் மொத்த உறுப்பினர் எண்ணிக்கை எவ்வளவாகக் குறைந்தது?",
+        oE: ["284", "299", "311", "329"],
+        oT: ["284", "299", "311", "329"],
+        a: 1,
+        exp: "After Partition, the total membership stood at 299 (229 members from 12 Indian Provinces and 70 members from 29 Princely States)."
+    },
+    // 15 (a: 2)
+    {
+        qE: "Which major Princely State did not participate in the Constituent Assembly?",
+        qT: "அரசியலமைப்பு நிர்ணய சபையில் பங்கேற்காத முக்கிய சுதேச சமஸ்தானம் எது?",
+        oE: ["Mysore", "Travancore", "Hyderabad", "Baroda"],
+        oT: ["மைசூர்", "திருவிதாங்கூர்", "ஹைதராபாத்", "பரோடா"],
+        a: 2,
+        exp: "Hyderabad did not participate in the Constituent Assembly."
+    },
+    // 16 (a: 0)
+    {
+        qE: "Which prominent national leader was NOT a member of the Constituent Assembly?",
+        qT: "பின்வரும் எந்த முக்கிய தேசியத் தலைவர் அரசியலமைப்பு நிர்ணய சபையின் உறுப்பினராக இல்லை?",
+        oE: ["Mahatma Gandhi", "Jawaharlal Nehru", "Dr. Rajendra Prasad", "Dr. B. R. Ambedkar"],
+        oT: ["மகாத்மா காந்தி", "ஜவஹர்லால் நேரு", "டாக்டர் ராஜேந்திர பிரசாத்", "டாக்டர் பி. ஆர். அம்பேத்கர்"],
+        a: 0,
+        exp: "Mahatma Gandhi was not a part of the Constituent Assembly."
+    },
+    // 17 (a: 0)
+    {
+        qE: "Who was elected as the Temporary President of the Constituent Assembly on 9 December 1946?",
+        qT: "டிசம்பர் 9, 1946 அன்று அரசியலமைப்பு நிர்ணய சபையின் தற்காலிகத் தலைவராகத் தேர்ந்தெடுக்கப்பட்டவர் யார்?",
+        oE: ["Dr. Sachchidananda Sinha", "Dr. Rajendra Prasad", "H. C. Mukherjee", "B. N. Rau"],
+        oT: ["டாக்டர் சச்சிதானந்த சின்ஹா", "டாக்டர் ராஜேந்திர பிரசாத்", "எச். சி. முகர்ஜி", "பி. என். ராவ்"],
+        a: 0,
+        exp: "Dr. Sachchidananda Sinha, being the oldest member, was elected Temporary President on 9 December 1946."
+    },
+    // 18 (a: 3)
+    {
+        qE: "On 11 December 1946, who was elected as the Permanent President of the Constituent Assembly?",
+        qT: "டிசம்பர் 11, 1946 அன்று அரசியலமைப்பு நிர்ணய சபையின் நிரந்தரத் தலைவராகத் தேர்ந்தெடுக்கப்பட்டவர் யார்?",
+        oE: ["Jawaharlal Nehru", "Dr. B. R. Ambedkar", "G. V. Mavalankar", "Dr. Rajendra Prasad"],
+        oT: ["ஜவஹர்லால் நேரு", "டாக்டர் பி. ஆர். அம்பேத்கர்", "ஜி. வி. மாவலங்கர்", "டாக்டர் ராஜேந்திர பிரசாத்"],
+        a: 3,
+        exp: "Dr. Rajendra Prasad was elected Permanent President of the Constituent Assembly on 11 December 1946."
+    },
+    // 19 (a: 1)
+    {
+        qE: "Who served as the two Vice-Presidents of the Constituent Assembly?",
+        qT: "அரசியலமைப்பு நிர்ணய சபையின் இரண்டு துணைத் தலைவர்களாகப் பணியாற்றியவர்கள் யார்?",
+        oE: ["B. N. Rau and H. V. R. Iyengar", "H. C. Mukherjee and V. T. Krishnamachari", "S. N. Mukherjee and K. M. Munshi", "J. B. Kripalani and G. V. Mavalankar"],
+        oT: ["பி. என். ராவ் மற்றும் எச். வி. ஆர். ஐயங்கார்", "எச். சி. முகர்ஜி மற்றும் வி. டி. கிருஷ்ணமாச்சாரி", "எஸ். என். முகர்ஜி மற்றும் கே. எம். முன்ஷி", "ஜே. பி. கிருபளானி மற்றும் ஜி. வி. மாவலங்கர்"],
+        a: 1,
+        exp: "H. C. Mukherjee and V. T. Krishnamachari served as the two Vice-Presidents of the Constituent Assembly."
+    },
+    // 20 (a: 2)
+    {
+        qE: "Who was appointed as the Constitutional Adviser to the Constituent Assembly?",
+        qT: "அரசியலமைப்பு நிர்ணய சபையின் அரசியலமைப்பு ஆலோசகராக நியமிக்கப்பட்டவர் யார்?",
+        oE: ["H. V. R. Iyengar", "S. N. Mukherjee", "Sir B. N. Rau", "Dr. B. R. Ambedkar"],
+        oT: ["எச். வி. ஆர். ஐயங்கார்", "எஸ். என். முகர்ஜி", "சர் பி. என். ராவ்", "டாக்டர் பி. ஆர். அம்பேத்கர்"],
+        a: 2,
+        exp: "Sir B. N. Rau served as the Constitutional Adviser to the Constituent Assembly."
+    },
+    // 21 (a: 2)
+    {
+        qE: "How many women members were there in the Constituent Assembly?",
+        qT: "அரசியலமைப்பு நிர்ணய சபையில் எத்தனை பெண் உறுப்பினர்கள் இருந்தனர்?",
+        oE: ["9", "12", "15", "22"],
+        oT: ["9", "12", "15", "22"],
+        a: 2,
+        exp: "There were 15 women members in the Constituent Assembly."
+    },
+    // 22 (a: 1)
+    {
+        qE: "Who served as the Secretary to the Constituent Assembly?",
+        qT: "அரசியலமைப்பு நிர்ணய சபையின் செயலாளராகப் பணியாற்றியவர் யார்?",
+        oE: ["S. N. Mukherjee", "H. V. R. Iyengar", "B. N. Rau", "V. T. Krishnamachari"],
+        oT: ["எஸ். என். முகர்ஜி", "எச். வி. ஆர். ஐயங்கார்", "பி. என். ராவ்", "வி. டி. கிருஷ்ணமாச்சாரி"],
+        a: 1,
+        exp: "H. V. R. Iyengar served as the Secretary to the Constituent Assembly."
+    },
+    // 23 (a: 3)
+    {
+        qE: "Who was the Chairman of the Drafting Committee of the Indian Constitution?",
+        qT: "இந்திய அரசியலமைப்பு வரைவுக் குழுவின் தலைவர் யார்?",
+        oE: ["Dr. Rajendra Prasad", "Jawaharlal Nehru", "Sir B. N. Rau", "Dr. B. R. Ambedkar"],
+        oT: ["டாக்டர் ராஜேந்திர பிரசாத்", "ஜவஹர்லால் நேரு", "சர் பி. என். ராவ்", "டாக்டர் பி. ஆர். அம்பேத்கர்"],
+        a: 3,
+        exp: "Dr. B. R. Ambedkar served as the Chairman of the Drafting Committee."
+    },
+    // 24 (a: 0)
+    {
+        qE: "Who served as the Chief Draftsman of the Constitution in the Constituent Assembly?",
+        qT: "அரசியலமைப்பு நிர்ணய சபையில் அரசியலமைப்பின் தலைமை வரைவாளராகப் பணியாற்றியவர் யார்?",
+        oE: ["S. N. Mukherjee", "H. C. Mukherjee", "H. V. R. Iyengar", "Prem Behari Raizada"],
+        oT: ["எஸ். என். முகர்ஜி", "எச். சி. முகர்ஜி", "எச். வி. ஆர். ஐயங்கார்", "பிரேம் பிஹாரி ரைசாதா"],
+        a: 0,
+        exp: "S. N. Mukherjee was the Chief Draftsman of the Constitution in the Constituent Assembly."
+    },
+    // 25 (a: 1)
+    {
+        qE: "On which date did Pandit Jawaharlal Nehru move the historic Objective Resolution in the Constituent Assembly?",
+        qT: "பண்டித ஜவஹர்லால் நேரு அரசியலமைப்பு நிர்ணய சபையில் வரலாற்றுச் சிறப்புமிக்க குறிக்கோள் தீர்மானத்தை எந்தத் தேதியில் கொண்டு வந்தார்?",
+        oE: ["9 December 1946", "13 December 1946", "11 December 1946", "22 January 1947"],
+        oT: ["டிசம்பர் 9, 1946", "டிசம்பர் 13, 1946", "டிசம்பர் 11, 1946", "ஜனவரி 22, 1947"],
+        a: 1,
+        exp: "Pandit Jawaharlal Nehru moved the Objective Resolution on 13 December 1946, which later formed the basis of the Preamble."
+    },
+    // 26 (a: 0)
+    {
+        qE: "On which date was the Objective Resolution unanimously adopted by the Constituent Assembly?",
+        qT: "குறிக்கோள் தீர்மானம் அரசியலமைப்பு நிர்ணய சபையால் ஒருமனதாக எந்தத் தேதியில் ஏற்றுக்கொள்ளப்பட்டது?",
+        oE: ["22 January 1947", "13 December 1946", "22 July 1947", "15 August 1947"],
+        oT: ["ஜனவரி 22, 1947", "டிசம்பர் 13, 1946", "ஜூலை 22, 1947", "ஆகஸ்ட் 15, 1947"],
+        a: 0,
+        exp: "The Objective Resolution was unanimously adopted by the Constituent Assembly on 22 January 1947."
+    },
+    // 27 (a: 2)
+    {
+        qE: "From which country did India borrow the concept of having a Preamble in its Constitution?",
+        qT: "இந்திய அரசியலமைப்பில் முகவுரை என்ற கருத்தை இந்தியா எந்த நாட்டிலிருந்து பெற்றது?",
+        oE: ["Australia", "United Kingdom", "United States of America", "France"],
+        oT: ["ஆஸ்திரேலியா", "இங்கிலாந்து", "அமெரிக்க ஐக்கிய நாடுகள்", "பிரான்ஸ்"],
+        a: 2,
+        exp: "The concept of the Preamble was borrowed from the USA, while the language of the Preamble was borrowed from Australia."
+    },
+    // 28 (a: 3)
+    {
+        qE: "From which country was the language of the Preamble of the Indian Constitution borrowed?",
+        qT: "இந்திய அரசியலமைப்பு முகவுரையின் மொழி நடை எந்த நாட்டிலிருந்து பெறப்பட்டது?",
+        oE: ["USA", "Ireland", "Canada", "Australia"],
+        oT: ["அமெரிக்கா", "அயர்லாந்து", "கனடா", "ஆஸ்திரேலியா"],
+        a: 3,
+        exp: "The language of the Preamble was borrowed from Australia."
+    },
+    // 29 (a: 3)
+    {
+        qE: "Who described the Preamble of the Indian Constitution as a 'political horoscope'?",
+        qT: "இந்திய அரசியலமைப்பின் முகவுரையை 'அரசியல் ஜாதகம்' என்று வர்ணித்தவர் யார்?",
+        oE: ["N. A. Palkhivala", "Ernest Barker", "Thakurdas Bhargava", "K. M. Munshi"],
+        oT: ["என். ஏ. பல்கிவாலா", "எர்னஸ்ட் பார்க்கர்", "தாகூர்தாஸ் பார்கவா", "கே. எம். முன்ஷி"],
+        a: 3,
+        exp: "K. M. Munshi called the Preamble the 'political horoscope' of the Indian Constitution."
+    },
+    // 30 (a: 2)
+    {
+        qE: "Who called the Preamble the 'Identity Card of the Constitution'?",
+        qT: "முகவுரையை 'அரசியலமைப்பின் அடையாள அட்டை' என்று அழைத்தவர் யார்?",
+        oE: ["K. M. Munshi", "Granville Austin", "N. A. Palkhivala", "K. C. Wheare"],
+        oT: ["கே. எம். முன்ஷி", "கிரான்வில் ஆஸ்டின்", "என். ஏ. பல்கிவாலா", "கே. சி. வியர்"],
+        a: 2,
+        exp: "Eminent jurist N. A. Palkhivala called the Preamble the 'Identity Card of the Constitution'."
+    },
+    // 31 (a: 0)
+    {
+        qE: "Who referred to the Preamble as the 'Key to the Constitution'?",
+        qT: "முகவுரையை 'அரசியலமைப்பின் திறவுகோல்' என்று குறிப்பிட்டவர் யார்?",
+        oE: ["Ernest Barker", "K. M. Munshi", "Thakurdas Bhargava", "Dr. B. R. Ambedkar"],
+        oT: ["எர்னஸ்ட் பார்க்கர்", "கே. எம். முன்ஷி", "தாகூர்தாஸ் பார்கவா", "டாக்டர் பி. ஆர். அம்பேத்கர்"],
+        a: 0,
+        exp: "Political scientist Ernest Barker described the Preamble as the 'Key to the Constitution'."
+    },
+    // 32 (a: 1)
+    {
+        qE: "Who described the Preamble as the 'Soul of the Constitution'?",
+        qT: "முகவுரையை 'அரசியலமைப்பின் ஆன்மா' என்று வர்ணித்தவர் யார்?",
+        oE: ["Ernest Barker", "Thakurdas Bhargava", "N. A. Palkhivala", "K. C. Wheare"],
+        oT: ["எர்னஸ்ட் பார்க்கர்", "தாகூர்தாஸ் பார்கவா", "என். ஏ. பல்கிவாலா", "கே. சி. வியர்"],
+        a: 1,
+        exp: "Thakurdas Bhargava called the Preamble the 'Soul of the Constitution'."
+    },
+    // 33 (a: 0)
+    {
+        qE: "In which landmark 1960 case did the Supreme Court declare that the Preamble is NOT a part of the Indian Constitution?",
+        qT: "1960-ஆம் ஆண்டின் எந்த முக்கிய வழக்கில் முகவுரை இந்திய அரசியலமைப்பின் ஒரு பகுதி அல்ல என்று உச்ச நீதிமன்றம் அறிவித்தது?",
+        oE: ["Berubari Case", "Kesavananda Bharati Case", "Naveen Jindal Case", "Golaknath Case"],
+        oT: ["பெருபாரி வழக்கு", "கேசவானந்த பாரதி வழக்கு", "நவீன் ஜிண்டால் வழக்கு", "கோலக்நாத் வழக்கு"],
+        a: 0,
+        exp: "In the Berubari Case (1960), the Supreme Court held that the Preamble was not a part of the Constitution."
+    },
+    // 34 (a: 1)
+    {
+        qE: "In which landmark 1973 case did the Supreme Court overturn its earlier view and declare that the Preamble IS a part of the Indian Constitution?",
+        qT: "1973-ஆம் ஆண்டின் எந்த முக்கிய வழக்கில் முகவுரை இந்திய அரசியலமைப்பின் ஒரு பகுதிதான் என்று உச்ச நீதிமன்றம் அறிவித்தது?",
+        oE: ["Berubari Case", "Kesavananda Bharati Case", "Minerva Mills Case", "Naveen Jindal Case"],
+        oT: ["பெருபாரி வழக்கு", "கேசவானந்த பாரதி வழக்கு", "மினர்வா மில்ஸ் வழக்கு", "நவீன் ஜிண்டால் வழக்கு"],
+        a: 1,
+        exp: "In the Kesavananda Bharati Case (1973), the Supreme Court declared that the Preamble is an integral part of the Indian Constitution."
+    },
+    // 35 (a: 3)
+    {
+        qE: "Which three new words were added to the Preamble by the 42nd Constitutional Amendment Act, 1976?",
+        qT: "1976-ஆம் ஆண்டின் 42வது அரசியலமைப்புத் திருத்தச் சட்டத்தால் முகவுரையில் சேர்க்கப்பட்ட மூன்று புதிய சொற்கள் எவை?",
+        oE: ["Liberty, Equality, and Fraternity", "Sovereign, Democratic, and Republic", "Justice, Liberty, and Integrity", "Socialist, Secular, and Integrity"],
+        oT: ["சுதந்திரம், சமத்துவம் மற்றும் சகோதரத்துவம்", "இறையாண்மை, மக்களாட்சி மற்றும் குடியரசு", "நீதி, சுதந்திரம் மற்றும் ஒருமைப்பாடு", "சோசலிசம், மதச்சார்பின்மை மற்றும் ஒருமைப்பாடு"],
+        a: 3,
+        exp: "The 42nd Constitutional Amendment Act, 1976 added the words Socialist, Secular, and Integrity to the Preamble."
+    },
+    // 36 (a: 2)
+    {
+        qE: "On which date was the Mountbatten Plan (3rd June Plan) dividing British India into India and Pakistan announced?",
+        qT: "பிரிட்டிஷ் இந்தியாவை இந்தியா மற்றும் பாகிஸ்தானாகப் பிரிக்கும் மவுண்ட்பேட்டன் திட்டம் எந்தத் தேதியில் அறிவிக்கப்பட்டது?",
+        oE: ["14 July 1947", "22 July 1947", "3 June 1947", "15 August 1947"],
+        oT: ["ஜூலை 14, 1947", "ஜூலை 22, 1947", "ஜூன் 3, 1947", "ஆகஸ்ட் 15, 1947"],
+        a: 2,
+        exp: "The Mountbatten Plan, also known as the 3rd June Plan, was announced on 3 June 1947."
+    },
+    // 37 (a: 2)
+    {
+        qE: "On which date was the Indian Independence Act, 1947 passed in London?",
+        qT: "1947 இந்திய சுதந்திரச் சட்டம் லண்டனில் எந்தத் தேதியில் நிறைவேற்றப்பட்டது?",
+        oE: ["3 June 1947", "22 July 1947", "14 July 1947", "15 August 1947"],
+        oT: ["ஜூன் 3, 1947", "ஜூலை 22, 1947", "ஜூலை 14, 1947", "ஆகஸ்ட் 15, 1947"],
+        a: 2,
+        exp: "The Indian Independence Act, 1947 was passed in London on 14 July 1947."
+    },
+    // 38 (a: 3)
+    {
+        qE: "Who was the Prime Minister of England when India gained independence in August 1947?",
+        qT: "ஆகஸ்ட் 1947-இல் இந்தியா சுதந்திரம் பெற்றபோது இங்கிலாந்தின் பிரதமராக இருந்தவர் யார்?",
+        oE: ["Winston Churchill", "Ramsay MacDonald", "Neville Chamberlain", "Clement Attlee"],
+        oT: ["வின்ஸ்டன் சர்ச்சில்", "ராம்சே மெக்டொனால்ட்", "நெவில் சேம்பர்லேன்", "கிளெமென்ட் அட்லி"],
+        a: 3,
+        exp: "Clement Attlee was the Prime Minister of England when India attained independence."
+    },
+    // 39 (a: 1)
+    {
+        qE: "When the Constituent Assembly met as a Legislative Body between 1947 and 1949, who chaired its proceedings?",
+        qT: "1947 முதல் 1949 வரை அரசியலமைப்பு நிர்ணய சபை சட்டமன்ற அமைப்பாகக் கூடியபோது அதன் கூட்டங்களுக்குத் தலைமை தாங்கியவர் யார்?",
+        oE: ["Dr. Rajendra Prasad", "G. V. Mavalankar", "Dr. B. R. Ambedkar", "H. C. Mukherjee"],
+        oT: ["டாக்டர் ராஜேந்திர பிரசாத்", "ஜி. வி. மாவலங்கர்", "டாக்டர் பி. ஆர். அம்பேத்கர்", "எச். சி. முகர்ஜி"],
+        a: 1,
+        exp: "As a Constituent Body it was chaired by Dr. Rajendra Prasad, while as a Legislative Body it was chaired by G. V. Mavalankar."
+    },
+    // 40 (a: 0)
+    {
+        qE: "Who became the first Indian Governor-General of India?",
+        qT: "இந்தியாவின் முதல் இந்தியத் தலைமை ஆளுநரானவர் யார்?",
+        oE: ["C. Rajagopalachari", "Dr. Rajendra Prasad", "Jawaharlal Nehru", "Lord Mountbatten"],
+        oT: ["சி. ராஜகோபாலாச்சாரி", "டாக்டர் ராஜேந்திர பிரசாத்", "ஜவஹர்லால் நேரு", "மவுண்ட்பேட்டன் பிரபு"],
+        a: 0,
+        exp: "C. Rajagopalachari was the first Indian Governor-General of India."
+    },
+    // 41 (a: 1)
+    {
+        qE: "On which date did the Constituent Assembly adopt the National Flag of India in its present form?",
+        qT: "அரசியலமைப்பு நிர்ணய சபை இந்தியாவின் தேசியக் கொடியை அதன் தற்போதைய வடிவில் எந்தத் தேதியில் ஏற்றுக்கொண்டது?",
+        oE: ["15 August 1947", "22 July 1947", "26 November 1949", "24 January 1950"],
+        oT: ["ஆகஸ்ட் 15, 1947", "ஜூலை 22, 1947", "நவம்பர் 26, 1949", "ஜனவரி 24, 1950"],
+        a: 1,
+        exp: "The Constituent Assembly adopted the National Flag of India on 22 July 1947."
+    },
+    // 42 (a: 2)
+    {
+        qE: "Who headed the Flag Commission of the Constituent Assembly?",
+        qT: "அரசியலமைப்பு நிர்ணய சபையின் கொடி ஆணையத்திற்குத் தலைமை தாங்கியவர் யார்?",
+        oE: ["Pingali Venkayya", "Dr. Rajendra Prasad", "J. B. Kripalani", "H. C. Mukherjee"],
+        oT: ["பிங்காலி வெங்கய்யா", "டாக்டர் ராஜேந்திர பிரசாத்", "ஜே. பி. கிருபளானி", "எச். சி. முகர்ஜி"],
+        a: 2,
+        exp: "The Flag Commission was headed by J. B. Kripalani."
+    },
+    // 43 (a: 0)
+    {
+        qE: "Who designed the Indian National Flag in 1921?",
+        qT: "1921-ஆம் ஆண்டு இந்திய தேசியக் கொடியை வடிவமைத்தவர் யார்?",
+        oE: ["Pingali Venkayya", "Dinanath Bhargava", "Nand Lal Bose", "Madame Cama"],
+        oT: ["பிங்காலி வெங்கய்யா", "தீனநாத் பார்கவா", "நந்தலால் போஸ்", "மேடம் காமா"],
+        a: 0,
+        exp: "Pingali Venkayya designed the Indian National Flag in 1921."
+    },
+    // 44 (a: 3)
+    {
+        qE: "According to the Flag Code of India 2002, what is the prescribed ratio of Length to Breadth of the National Flag?",
+        qT: "இந்தியக் கொடி விதி 2002-இன் படி, தேசியக் கொடியின் நீளம் மற்றும் அகலத்தின் விகிதம் என்ன?",
+        oE: ["2:1", "4:3", "5:3", "3:2"],
+        oT: ["2:1", "4:3", "5:3", "3:2"],
+        a: 3,
+        exp: "Under the Flag Code of India 2002, the National Flag is rectangular with a Length to Breadth ratio of 3:2."
+    },
+    // 45 (a: 3)
+    {
+        qE: "Which landmark Supreme Court case is directly related to citizens' right to hoist the National Flag?",
+        qT: "குடிமக்கள் தேசியக் கொடியை ஏற்றும் உரிமையுடன் நேரடியாகத் தொடர்புடைய முக்கிய உச்ச நீதிமன்ற வழக்கு எது?",
+        oE: ["Berubari Case", "Kesavananda Bharati Case", "Minerva Mills Case", "Naveen Jindal vs Union of India"],
+        oT: ["பெருபாரி வழக்கு", "கேசவானந்த பாரதி வழக்கு", "மினர்வா மில்ஸ் வழக்கு", "நவீன் ஜிண்டால் எதிர் இந்திய ஒன்றியம்"],
+        a: 3,
+        exp: "Naveen Jindal vs Union of India is the landmark case related to the Flag Code and citizens' right to fly the National Flag."
+    },
+    // 46 (a: 0)
+    {
+        qE: "Where was the first national flag in India hoisted on 7 August 1906?",
+        qT: "ஆகஸ்ட் 7, 1906 அன்று இந்தியாவில் முதல் தேசியக் கொடி எங்கு ஏற்றப்பட்டது?",
+        oE: ["Parsee Bagan Square, Kolkata", "Red Fort, Delhi", "Ravi River, Lahore", "Sabarmati, Ahmedabad"],
+        oT: ["பார்சி பகான் சதுக்கம், கொல்கத்தா", "செங்கோட்டை, டெல்லி", "ராவி நதி, லாகூர்", "சபர்மதி, அகமதாபாத்"],
+        a: 0,
+        exp: "The first national flag in India was hoisted on 7 August 1906 at Parsee Bagan Square (Green Park) in Kolkata."
+    },
+    // 47 (a: 1)
+    {
+        qE: "Who hoisted the first Indian flag on foreign soil in Stuttgart, Germany in 1907?",
+        qT: "1907-ஆம் ஆண்டு ஜெர்மனியின் ஸ்டட்கார்ட் நகரில் அந்நிய மண்ணில் முதல் இந்தியக் கொடியை ஏற்றியவர் யார்?",
+        oE: ["Pandit Jawaharlal Nehru", "Madame Cama", "Subhas Chandra Bose", "Choudhary Rahmat Ali"],
+        oT: ["பண்டித ஜவஹர்லால் நேரு", "மேடம் காமா", "சுபாஷ் சந்திர போஸ்", "சௌத்ரி ரஹ்மத் அலி"],
+        a: 1,
+        exp: "Madame Bhikaji Cama hoisted the first Indian flag on foreign land at Stuttgart, Germany in 1907."
+    },
+    // 48 (a: 2)
+    {
+        qE: "On 31 December 1929, on the banks of which river in Lahore did Pandit Nehru unfurl the Tricolor flag for the first time?",
+        qT: "டிசம்பர் 31, 1929 அன்று லாகூரில் உள்ள எந்த நதிக்கரையில் பண்டித நேரு முதல் முறையாக மூவர்ணக் கொடியை ஏற்றினார்?",
+        oE: ["Yamuna River", "Sutlej River", "Ravi River", "Indus River"],
+        oT: ["யமுனை நதி", "சட்லஜ் நதி", "ராவி நதி", "சிந்து நதி"],
+        a: 2,
+        exp: "Pandit Nehru unfurled the Tricolor flag for the first time on 31 December 1929 on the banks of the Ravi River in Lahore."
+    },
+    // 49 (a: 0)
+    {
+        qE: "At which Indian National Congress meeting in 1931 was the Tricolor formally adopted as the national flag?",
+        qT: "1931-ஆம் ஆண்டு நடைபெற்ற எந்த இந்திய தேசிய காங்கிரஸ் மாநாட்டில் மூவர்ணக் கொடி தேசியக் கொடியாக ஏற்றுக்கொள்ளப்பட்டது?",
+        oE: ["Karachi", "Lahore", "Calcutta", "Bombay"],
+        oT: ["கராச்சி", "லாகூர்", "கல்கத்தா", "பம்பாய்"],
+        a: 0,
+        exp: "The Tricolor was adopted as the national flag at the Congress meeting in Karachi in 1931."
+    },
+    // 50 (a: 2)
+    {
+        qE: "On which date did the Constituent Assembly adopt both the National Song and the National Anthem of India?",
+        qT: "அரசியலமைப்பு நிர்ணய சபை இந்தியாவின் தேசியப் பாடல் மற்றும் தேசிய கீதம் ஆகிய இரண்டையும் எந்தத் தேதியில் ஏற்றுக்கொண்டது?",
+        oE: ["26 November 1949", "22 July 1947", "24 January 1950", "26 January 1950"],
+        oT: ["நவம்பர் 26, 1949", "ஜூலை 22, 1947", "ஜனவரி 24, 1950", "ஜனவரி 26, 1950"],
+        a: 2,
+        exp: "Both the National Song ('Vande Mataram') and the National Anthem ('Jana Gana Mana') were adopted on 24 January 1950."
+    },
+    // 51 (a: 3)
+    {
+        qE: "From which 1882 Bengali novel by Bankim Chandra Chatterjee, depicting the Sanyasi revolt, was 'Vande Mataram' taken?",
+        qT: "சந்நியாசி புரட்சியைச் சித்தரிக்கும் பங்கிம் சந்திர சாட்டர்ஜியின் 1882-ஆம் ஆண்டு எந்த வங்காள நாவலிலிருந்து 'வந்தே மாதரம்' எடுக்கப்பட்டது?",
+        oE: ["Gitanjali", "Durgeshnandini", "Nil Darpan", "Anand Math"],
+        oT: ["கீதாஞ்சலி", "துர்கேஷ்நந்தினி", "நீல் தர்பன்", "ஆனந்தமடம்"],
+        a: 3,
+        exp: "'Vande Mataram' was written in Bengali in 1882 by Bankim Chandra Chatterjee and taken from his novel 'Anand Math'."
+    },
+    // 52 (a: 1)
+    {
+        qE: "Under whose presidentship was 'Vande Mataram' sung for the first time at the 1896 Calcutta Congress session?",
+        qT: "1896 கல்கத்தா காங்கிரஸ் மாநாட்டில் 'வந்தே மாதரம்' முதல் முறையாகப் பாடப்பட்டபோது மாநாட்டிற்குத் தலைமை தாங்கியவர் யார்?",
+        oE: ["W. C. Bannerjee", "Rahimullah M. Sayani", "Dadabhai Naoroji", "B. N. Dhar"],
+        oT: ["டபிள்யூ. சி. பானர்ஜி", "ரஹிமுல்லா எம். சயானி", "தாதாபாய் நௌரோஜி", "பி. என். தர்"],
+        a: 1,
+        exp: "'Vande Mataram' was first sung at the 1896 Calcutta Congress session presided over by Rahimullah M. Sayani."
+    },
+    // 53 (a: 2)
+    {
+        qE: "Who composed the music of the National Anthem 'Jana Gana Mana' alongside Rabindranath Tagore in 1911?",
+        qT: "1911-ஆம் ஆண்டு ரவீந்திரநாத் தாகூருடன் இணைந்து 'ஜன கண மன' தேசிய கீதத்திற்கு இசையமைத்தவர் யார்?",
+        oE: ["Abid Ali", "Bankim Chandra Chatterjee", "Ram Singh Thakuri", "Mohammad Iqbal"],
+        oT: ["ஆபித் அலி", "பங்கிம் சந்திர சாட்டர்ஜி", "ராம் சிங் தாகூரி", "முகமது இக்பால்"],
+        a: 2,
+        exp: "Written by Rabindranath Tagore in Bengali in 1911, the National Anthem was composed by Rabindranath Tagore and Ram Singh Thakuri."
+    },
+    // 54 (a: 3)
+    {
+        qE: "What are the playing durations of the full version and the shorter version of the Indian National Anthem respectively?",
+        qT: "இந்திய தேசிய கீதத்தின் முழு வடிவம் மற்றும் குறுகிய வடிவத்தின் இசைக்கும் கால அளவுகள் முறையே எவ்வளவு?",
+        oE: ["60 seconds and 25 seconds", "50 seconds and 15 seconds", "48 seconds and 20 seconds", "52 seconds and 20 seconds"],
+        oT: ["60 வினாடிகள் மற்றும் 25 வினாடிகள்", "50 வினாடிகள் மற்றும் 15 வினாடிகள்", "48 வினாடிகள் மற்றும் 20 வினாடிகள்", "52 வினாடிகள் மற்றும் 20 வினாடிகள்"],
+        a: 3,
+        exp: "The full version of the National Anthem plays for approximately 52 seconds, and the shorter version plays for 20 seconds."
+    },
+    // 55 (a: 1)
+    {
+        qE: "Who translated Rabindranath Tagore's 5-stanza National Anthem into Hindi?",
+        qT: "ரவீந்திரநாத் தாகூரின் 5 சரணங்களைக் கொண்ட தேசிய கீதத்தை இந்தியில் மொழிபெயர்த்தவர் யார்?",
+        oE: ["Ram Singh Thakuri", "Abid Ali", "Mohammad Iqbal", "Vasant Krishan Vaidya"],
+        oT: ["ராம் சிங் தாகூரி", "ஆபித் அலி", "முகமது இக்பால்", "வசந்த் கிருஷ்ணன் வைத்யா"],
+        a: 1,
+        exp: "The National Anthem has 5 stanzas and was translated into Hindi by Abid Ali."
+    },
+    // 56 (a: 0)
+    {
+        qE: "Who wrote the patriotic song 'Sare Jahan Se Accha'?",
+        qT: "'சாரே ஜஹான் சே அச்சா' என்ற தேசபக்திப் பாடலை எழுதியவர் யார்?",
+        oE: ["Mohammad Iqbal", "Rabindranath Tagore", "Bankim Chandra Chatterjee", "Abid Ali"],
+        oT: ["முகமது இக்பால்", "ரவீந்திரநாத் தாகூர்", "பங்கிம் சந்திர சாட்டர்ஜி", "ஆபித் அலி"],
+        a: 0,
+        exp: "Mohammad Iqbal wrote the famous patriotic song 'Sare Jahan Se Accha'."
+    },
+    // 57 (a: 1)
+    {
+        qE: "On which date did the Constituent Assembly elect Dr. Rajendra Prasad as the first President of India?",
+        qT: "அரசியலமைப்பு நிர்ணய சபை டாக்டர் ராஜேந்திர பிரசாத்தை இந்தியாவின் முதல் குடியரசுத் தலைவராக எந்தத் தேதியில் தேர்ந்தெடுத்தது?",
+        oE: ["26 November 1949", "24 January 1950", "25 January 1950", "26 January 1950"],
+        oT: ["நவம்பர் 26, 1949", "ஜனவரி 24, 1950", "ஜனவரி 25, 1950", "ஜனவரி 26, 1950"],
+        a: 1,
+        exp: "Dr. Rajendra Prasad was elected as the first President of India on 24 January 1950."
+    },
+    // 58 (a: 0)
+    {
+        qE: "On which date was the Election Commission of India (ECI) formed, now celebrated annually as National Voters' Day?",
+        qT: "தேசிய வாக்காளர் தினமாக ஆண்டுதோறும் கொண்டாடப்படும் இந்தியத் தேர்தல் ஆணையம் எந்தத் தேதியில் உருவாக்கப்பட்டது?",
+        oE: ["25 January 1950", "24 January 1950", "26 January 1950", "29 January 1950"],
+        oT: ["ஜனவரி 25, 1950", "ஜனவரி 24, 1950", "ஜனவரி 26, 1950", "ஜனவரி 29, 1950"],
+        a: 0,
+        exp: "The Election Commission of India was formed on 25 January 1950, celebrated every year as National Voters' Day."
+    },
+    // 59 (a: 2)
+    {
+        qE: "On which date was the National Emblem of India adopted from the Sarnath Lion Capital of Ashoka?",
+        qT: "சாரநாத் அசோகரின் சிங்கத் தூணிலிருந்து இந்தியாவின் தேசியச் சின்னம் எந்தத் தேதியில் ஏற்றுக்கொள்ளப்பட்டது?",
+        oE: ["26 November 1949", "24 January 1950", "26 January 1950", "15 August 1947"],
+        oT: ["நவம்பர் 26, 1949", "ஜனவரி 24, 1950", "ஜனவரி 26, 1950", "ஆகஸ்ட் 15, 1947"],
+        a: 2,
+        exp: "The National Emblem of India with the motto 'Satyameva Jayate' was adopted on 26 January 1950."
+    },
+    // 60 (a: 3)
+    {
+        qE: "Who designed the National Emblem of India?",
+        qT: "இந்தியாவின் தேசியச் சின்னத்தை வடிவமைத்தவர் யார்?",
+        oE: ["Pingali Venkayya", "Prem Behari Raizada", "Beohar Rammanohar Sinha", "Dinanath Bhargava"],
+        oT: ["பிங்காலி வெங்கய்யா", "பிரேம் பிஹாரி ரைசாதா", "பியோஹர் ராம்மனோகர் சின்ஹா", "தீனநாத் பார்கவா"],
+        a: 3,
+        exp: "Dinanath Bhargava designed the National Emblem of India."
+    },
+    // 61 (a: 3)
+    {
+        qE: "Which four different animals are depicted on the National Emblem of India (Sarnath Lion Capital)?",
+        qT: "இந்தியாவின் தேசியச் சின்னத்தில் சித்தரிக்கப்பட்டுள்ள நான்கு வெவ்வேறு விலங்குகள் எவை?",
+        oE: ["Lion, Tiger, Elephant, and Horse", "Lion, Deer, Bull, and Horse", "Tiger, Elephant, Bull, and Peacock", "Asiatic Lion, Elephant, Bull, and Horse"],
+        oT: ["சிங்கம், புலி, யானை மற்றும் குதிரை", "சிங்கம், மான், காளை மற்றும் குதிரை", "புலி, யானை, காளை மற்றும் மயில்", "ஆசிய சிங்கம், யானை, காளை மற்றும் குதிரை"],
+        a: 3,
+        exp: "The four different animals on the National Emblem are the Asiatic Lion, Elephant, Bull, and Horse."
+    },
+    // 62 (a: 1)
+    {
+        qE: "How many members signed the Constitution of India during the final session of the Constituent Assembly on 24 January 1950?",
+        qT: "ஜனவரி 24, 1950 அன்று நடைபெற்ற அரசியலமைப்பு நிர்ணய சபையின் இறுதி அமர்வில் எத்தனை உறுப்பினர்கள் அரசியலமைப்பில் கையெழுத்திட்டனர்?",
+        oE: ["211", "284", "299", "389"],
+        oT: ["211", "284", "299", "389"],
+        a: 1,
+        exp: "284 members signed the Constitution on 24 January 1950; the Assembly then continued as the provisional Parliament until May 1952."
+    },
+    // 63 (a: 0)
+    {
+        qE: "How many total sessions were held by the Constituent Assembly to frame the Constitution of India?",
+        qT: "இந்திய அரசியலமைப்பை உருவாக்க அரசியலமைப்பு நிர்ணய சபை மொத்தம் எத்தனை அமர்வுகளை நடத்தியது?",
+        oE: ["11", "9", "12", "14"],
+        oT: ["11", "9", "12", "14"],
+        a: 0,
+        exp: "The Constituent Assembly held a total of 11 sessions."
+    },
+    // 64 (a: 2)
+    {
+        qE: "How much total time did the Constituent Assembly take to complete the drafting of the Indian Constitution?",
+        qT: "இந்திய அரசியலமைப்பை உருவாக்கி முடிக்க அரசியலமைப்பு நிர்ணய சபை எடுத்துக்கொண்ட மொத்த காலம் எவ்வளவு?",
+        oE: ["2 years, 10 months, 18 days", "3 years, 11 months, 18 days", "2 years, 11 months, 18 days", "2 years, 11 months, 28 days"],
+        oT: ["2 ஆண்டுகள், 10 மாதங்கள், 18 நாட்கள்", "3 ஆண்டுகள், 11 மாதங்கள், 18 நாட்கள்", "2 ஆண்டுகள், 11 மாதங்கள், 18 நாட்கள்", "2 ஆண்டுகள், 11 மாதங்கள், 28 நாட்கள்"],
+        a: 2,
+        exp: "It took 2 years, 11 months, and 18 days to draft the Constitution."
+    },
+    // 65 (a: 0)
+    {
+        qE: "What was the total expenditure incurred in framing the Indian Constitution?",
+        qT: "இந்திய அரசியலமைப்பை உருவாக்குவதற்கு ஆன மொத்த செலவு எவ்வளவு?",
+        oE: ["₹64 Lakh", "₹48 Lakh", "₹72 Lakh", "₹84 Lakh"],
+        oT: ["₹64 லட்சம்", "₹48 லட்சம்", "₹72 லட்சம்", "₹84 லட்சம்"],
+        a: 0,
+        exp: "The total expenditure incurred in framing the Indian Constitution was ₹64 Lakh."
+    },
+    // 66 (a: 3)
+    {
+        qE: "Which date is celebrated as 'Constitution Day' to commemorate the adoption of the Indian Constitution by the Constituent Assembly?",
+        qT: "அரசியலமைப்பு நிர்ணய சபையால் இந்திய அரசியலமைப்பு ஏற்றுக்கொள்ளப்பட்டதை நினைவுகூரும் வகையில் எந்த நாள் 'அரசியலமைப்பு தினமாக' கொண்டாடப்படுகிறது?",
+        oE: ["15 August", "24 January", "26 January", "26 November"],
+        oT: ["ஆகஸ்ட் 15", "ஜனவரி 24", "ஜனவரி 26", "நவம்பர் 26"],
+        a: 3,
+        exp: "The Constitution of India was adopted on 26 November 1949, celebrated annually as Constitution Day."
+    },
+    // 67 (a: 2)
+    {
+        qE: "Which Article of the Indian Constitution repealed both the Indian Independence Act, 1947 and the Government of India Act, 1935?",
+        qT: "1947 இந்திய சுதந்திரச் சட்டம் மற்றும் 1935 இந்திய அரசுச் சட்டம் ஆகிய இரண்டையும் ரத்து செய்த இந்திய அரசியலமைப்புப் பிரிவு எது?",
+        oE: ["Article 368", "Article 393", "Article 395", "Article 324"],
+        oT: ["பிரிவு 368", "பிரிவு 393", "பிரிவு 395", "பிரிவு 324"],
+        a: 2,
+        exp: "Article 395 repealed the Indian Independence Act, 1947 and the Government of India Act, 1935."
+    },
+    // 68 (a: 1)
+    {
+        qE: "On which date is the 'Beating Retreat Ceremony' held every year in India?",
+        qT: "இந்தியாவில் ஒவ்வொரு ஆண்டும் 'பீட்டிங் ரீட்ரீட்' விழா எந்தத் தேதியில் நடைபெறுகிறது?",
+        oE: ["26 January", "29 January", "30 January", "25 January"],
+        oT: ["ஜனவரி 26", "ஜனவரி 29", "ஜனவரி 30", "ஜனவரி 25"],
+        a: 1,
+        exp: "The Beating Retreat Ceremony is held on 29 January every year."
+    },
+    // 69 (a: 2)
+    {
+        qE: "In which month and year did India ratify its membership of the Commonwealth?",
+        qT: "இந்தியா தனது காமன்வெல்த் உறுப்பினர் தகுதியை எந்த மாதம் மற்றும் ஆண்டில் உறுதிப்படுத்தியது?",
+        oE: ["August 1947", "November 1949", "May 1949", "January 1950"],
+        oT: ["ஆகஸ்ட் 1947", "நவம்பர் 1949", "மே 1949", "ஜனவரி 1950"],
+        a: 2,
+        exp: "India ratified its membership of the Commonwealth in May 1949."
+    },
+    // 70 (a: 1)
+    {
+        qE: "Which was the first country in the world to make a written constitution, from which India borrowed the feature of a written constitution?",
+        qT: "எழுதப்பட்ட அரசியலமைப்பை உருவாக்கிய உலகின் முதல் நாடும், இந்தியா அந்த அம்சத்தைப் பெற்ற நாடும் எது?",
+        oE: ["United Kingdom", "United States of America", "France", "Switzerland"],
+        oT: ["இங்கிலாந்து", "அமெரிக்க ஐக்கிய நாடுகள்", "பிரான்ஸ்", "சுவிட்சர்லாந்து"],
+        a: 1,
+        exp: "The USA was the first country to make a constitution, and India borrowed the feature of a written constitution from the USA."
+    },
+    // 71 (a: 3)
+    {
+        qE: "Who described the Indian Constitution as 'federal in form but unitary in spirit' and 'quasi-federal'?",
+        qT: "இந்திய அரசியலமைப்பை 'வடிவத்தில் கூட்டாட்சி ஆனால் உணர்வில் ஒற்றையாட்சி' மற்றும் 'அரை-கூட்டாட்சி' என்று வர்ணித்தவர் யார்?",
+        oE: ["Granville Austin", "Ernest Barker", "N. A. Palkhivala", "K. C. Wheare"],
+        oT: ["கிரான்வில் ஆஸ்டின்", "எர்னஸ்ட் பார்க்கர்", "என். ஏ. பல்கிவாலா", "கே. சி. வியர்"],
+        a: 3,
+        exp: "K. C. Wheare described the Indian Constitution as 'quasi-federal' and 'federal in form but unitary in spirit'."
+    },
+    // 72 (a: 0)
+    {
+        qE: "Who called the Directive Principles of State Policy (DPSP) and Fundamental Rights the 'Conscience of the Constitution'?",
+        qT: "அரசு நெறிமுறைக் கோட்பாடுகள் மற்றும் அடிப்படை உரிமைகளை 'அரசியலமைப்பின் மனசாட்சி' என்று அழைத்தவர் யார்?",
+        oE: ["Granville Austin", "Dr. B. R. Ambedkar", "K. C. Wheare", "K. M. Munshi"],
+        oT: ["கிரான்வில் ஆஸ்டின்", "டாக்டர் பி. ஆர். அம்பேத்கர்", "கே. சி. வியர்", "கே. எம். முன்ஷி"],
+        a: 0,
+        exp: "Granville Austin referred to Fundamental Rights and DPSP together as the 'Conscience of the Constitution'."
+    },
+    // 73 (a: 1)
+    {
+        qE: "Which Article did Dr. B. R. Ambedkar call the 'Heart and Soul of the Constitution of India'?",
+        qT: "டாக்டர் பி. ஆர். அம்பேத்கர் எந்தப் பிரிவை 'இந்திய அரசியலமைப்பின் இதயமும் ஆன்மாவும்' என்று அழைத்தார்?",
+        oE: ["Article 21", "Article 32", "Article 136", "Article 368"],
+        oT: ["பிரிவு 21", "பிரிவு 32", "பிரிவு 136", "பிரிவு 368"],
+        a: 1,
+        exp: "Dr. B. R. Ambedkar called Article 32 (Right to Constitutional Remedies) the 'Heart and Soul of the Constitution of India'."
+    },
+    // 74 (a: 2)
+    {
+        qE: "According to constitutional features, who acts as the Guardian of the Indian Constitution while the President serves as its Custodian?",
+        qT: "அரசியலமைப்பு அம்சங்களின்படி, குடியரசுத் தலைவர் காப்பாளராக இருக்கும்போது இந்திய அரசியலமைப்பின் பாதுகாவலராகச் செயல்படுவது எது?",
+        oE: ["Parliament", "Prime Minister", "Supreme Court", "Election Commission"],
+        oT: ["நாடாளுமன்றம்", "பிரதமர்", "உச்ச நீதிமன்றம்", "தேர்தல் ஆணையம்"],
+        a: 2,
+        exp: "The President is the Custodian of the Constitution, and the Supreme Court is the Guardian of the Constitution."
+    },
+    // 75 (a: 0)
+    {
+        qE: "Who authored the famous book 'The Indian Constitution: Cornerstone of a Nation'?",
+        qT: "'தி இந்தியன் கான்ஸ்டிடியூஷன்: கார்னர்ஸ்டோன் ஆஃப் எ நேஷன்' என்ற புகழ்பெற்ற நூலை எழுதியவர் யார்?",
+        oE: ["Granville Austin", "K. C. Wheare", "Ernest Barker", "N. A. Palkhivala"],
+        oT: ["கிரான்வில் ஆஸ்டின்", "கே. சி. வியர்", "எர்னஸ்ட் பார்க்கர்", "என். ஏ. பல்கிவாலா"],
+        a: 0,
+        exp: "Granville Austin authored 'The Indian Constitution: Cornerstone of a Nation'."
+    },
+    // 76 (a: 3)
+    {
+        qE: "Which animal was adopted as the official seal (symbol) of the Constituent Assembly?",
+        qT: "அரசியலமைப்பு நிர்ணய சபையின் அதிகாரப்பூர்வ சின்னமாக எந்த விலங்கு ஏற்றுக்கொள்ளப்பட்டது?",
+        oE: ["Asiatic Lion", "Bull", "Horse", "Elephant"],
+        oT: ["ஆசிய சிங்கம்", "காளை", "குதிரை", "யானை"],
+        a: 3,
+        exp: "The Elephant was adopted as the official symbol (seal) of the Constituent Assembly."
+    },
+    // 77 (a: 3)
+    {
+        qE: "Who was the calligrapher of the original English version of the Indian Constitution?",
+        qT: "இந்திய அரசியலமைப்பின் அசல் ஆங்கிலப் பதிப்பைக் கையெழுத்தில் எழுதியவர் யார்?",
+        oE: ["Vasant Krishan Vaidya", "Nand Lal Bose", "Beohar Rammanohar Sinha", "Prem Behari Raizada"],
+        oT: ["வசந்த் கிருஷ்ணன் வைத்யா", "நந்தலால் போஸ்", "பியோஹர் ராம்மனோகர் சின்ஹா", "பிரேம் பிஹாரி ரைசாதா"],
+        a: 3,
+        exp: "Prem Behari Narain Raizada was the calligrapher of the original English Constitution, while Nand Lal Bose and B. R. Sinha decorated it."
+    },
+    // 78 (a: 0)
+    {
+        qE: "Who did the calligraphy of the original Hindi version of the Indian Constitution?",
+        qT: "இந்திய அரசியலமைப்பின் அசல் இந்திப் பதிப்பைக் கையெழுத்தில் எழுதியவர் யார்?",
+        oE: ["Vasant Krishan Vaidya", "Prem Behari Raizada", "Dinanath Bhargava", "S. N. Mukherjee"],
+        oT: ["வசந்த் கிருஷ்ணன் வைத்யா", "பிரேம் பிஹாரி ரைசாதா", "தீனநாத் பார்கவா", "எஸ். என். முகர்ஜி"],
+        a: 0,
+        exp: "Vasant Krishan Vaidya wrote the Hindi version in calligraphy, and Nand Lal Bose illuminated it."
+    },
+    // 79 (a: 1)
+    {
+        qE: "On which date did the Constituent Assembly adopt Hindi in the Devanagari script as the official language?",
+        qT: "அரசியலமைப்பு நிர்ணய சபை தேவநாகரி எழுத்துருவில் உள்ள இந்தியை அலுவல் மொழியாக எந்தத் தேதியில் ஏற்றுக்கொண்டது?",
+        oE: ["26 November 1949", "14 September 1949", "24 January 1950", "26 January 1950"],
+        oT: ["நவம்பர் 26, 1949", "செப்டம்பர் 14, 1949", "ஜனவரி 24, 1950", "ஜனவரி 26, 1950"],
+        a: 1,
+        exp: "On 14 September 1949, the Constituent Assembly adopted Hindi in the Devanagari script as the official language."
+    },
+    // 80 (a: 2)
+    {
+        qE: "How many total committees were set up by the Constituent Assembly to handle different tasks of constitution-making?",
+        qT: "அரசியலமைப்பு உருவாக்கத்தின் பல்வேறு பணிகளைக் கையாள அரசியலமைப்பு நிர்ணய சபையால் மொத்தம் எத்தனை குழுக்கள் அமைக்கப்பட்டன?",
+        oE: ["14", "18", "22", "25"],
+        oT: ["14", "18", "22", "25"],
+        a: 2,
+        exp: "A total of 22 committees—8 Major Committees and 14 Minor Committees—were set up by the Constituent Assembly."
+    },
+
+    // ================= 20 STATEMENT-BASED QUESTIONS (Q81 - Q100) =================
+    // 81 (a: 1 - Only 2)
+    {
+        qE: "Consider the following statements:\n1. The Cabinet Mission Plan of 1946 accepted the idea of two separate Constituent Assemblies.\n2. Members of the Constituent Assembly were indirectly elected and seats were allotted in proportion to population.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. 1946 அமைச்சரவைத் தூதுக்குழுத் திட்டம் இரண்டு தனித்தனி அரசியலமைப்பு நிர்ணய சபைகளுக்கான கருத்தை ஏற்றுக்கொண்டது.\n2. அரசியலமைப்பு நிர்ணய சபை உறுப்பினர்கள் மறைமுகமாகத் தேர்ந்தெடுக்கப்பட்டனர் மற்றும் மக்கள் தொகை விகிதத்தின்படி இடங்கள் ஒதுக்கப்பட்டன.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 1,
+        exp: "Statement 1 is incorrect because the Cabinet Mission Plan rejected the idea of two Constituent Assemblies. Statement 2 is correct."
+    },
+    // 82 (a: 3 - Neither 1 nor 2)
+    {
+        qE: "Consider the following statements:\n1. Mahatma Gandhi served as the Temporary President of the Constituent Assembly on 9 December 1946.\n2. Hyderabad sent the largest delegation among all Princely States to the Constituent Assembly.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. டிசம்பர் 9, 1946 அன்று மகாத்மா காந்தி அரசியலமைப்பு நிர்ணய சபையின் தற்காலிகத் தலைவராகப் பணியாற்றினார்.\n2. சுதேச சமஸ்தானங்களிலேயே ஹைதராபாத் மிகப்பெரிய பிரதிநிதிகள் குழுவை அரசியலமைப்பு நிர்ணய சபைக்கு அனுப்பியது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 3,
+        exp: "Both statements are incorrect. Mahatma Gandhi was not a member of the CA (Dr. Sachchidananda Sinha was Temporary President), and Hyderabad did not participate at all."
+    },
+    // 83 (a: 0 - Only 1)
+    {
+        qE: "Consider the following statements:\n1. The word 'Federation' has nowhere been used in the Indian Constitution.\n2. India has a Direct Democracy where citizens vote directly on every constitutional amendment.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. 'கூட்டாட்சி' என்ற சொல் இந்திய அரசியலமைப்பில் எங்கும் பயன்படுத்தப்படவில்லை.\n2. ஒவ்வொரு அரசியலமைப்புத் திருத்தத்திலும் குடிமக்கள் நேரடியாக வாக்களிக்கும் நேரடி மக்களாட்சியை இந்தியா கொண்டுள்ளது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 0,
+        exp: "Statement 1 is correct. Statement 2 is incorrect because India has an Indirect Democracy (Switzerland practices Direct Democracy)."
+    },
+    // 84 (a: 2 - Both 1 and 2)
+    {
+        qE: "Consider the following statements:\n1. The Original Preamble of the Indian Constitution was illuminated, beautified, and ornamented by Beohar Rammanohar Sinha.\n2. India is a Republic because the head of the state is an elected one.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. இந்திய அரசியலமைப்பின் அசல் முகவுரை பியோஹர் ராம்மனோகர் சின்ஹாவால் அழகுபடுத்தப்பட்டது.\n2. நாட்டின் தலைவர் தேர்ந்தெடுக்கப்படுவதால் இந்தியா ஒரு குடியரசு நாடாகும்.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 2,
+        exp: "Both statements are correct."
+    },
+    // 85 (a: 0 - Only 1)
+    {
+        qE: "Consider the following statements:\n1. 'Shadow Cabinet' is a unique feature of the administrative system of the United Kingdom.\n2. The United Kingdom has the lengthiest written constitution in the world.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. 'நிழல் அமைச்சரவை' என்பது இங்கிலாந்தின் நிர்வாக அமைப்பின் தனித்துவமான அம்சமாகும்.\n2. உலகிலேயே மிக நீளமான எழுதப்பட்ட அரசியலமைப்பை இங்கிலாந்து கொண்டுள்ளது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 0,
+        exp: "Statement 1 is correct. Statement 2 is incorrect because the UK has an unwritten constitution, while India has the lengthiest written constitution."
+    },
+    // 86 (a: 2 - Both 1 and 2)
+    {
+        qE: "Consider the following statements:\n1. Provisions relating to Citizenship, Elections, and Provisional Parliament came into force immediately on 26 November 1949.\n2. The major part of the Constitution came into force on 26 January 1950 to commemorate Purna Swaraj Day of 26 January 1930.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. குடியுரிமை, தேர்தல்கள் மற்றும் தற்காலிக நாடாளுமன்றம் தொடர்பான விதிகள் நவம்பர் 26, 1949 அன்றே நடைமுறைக்கு வந்தன.\n2. ஜனவரி 26, 1930 பூரண சுயராஜ்ய தினத்தை நினைவுகூரும் வகையில் அரசியலமைப்பின் பெரும்பகுதி ஜனவரி 26, 1950 அன்று நடைமுறைக்கு வந்தது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 2,
+        exp: "Both statements are correct."
+    },
+    // 87 (a: 3 - Neither 1 nor 2)
+    {
+        qE: "Consider the following statements:\n1. The National Song 'Vande Mataram' was first sung on 27 December 1911 at the Calcutta Congress session.\n2. The National Anthem 'Jana Gana Mana' was first sung at the 1896 Calcutta Congress session.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. தேசியப் பாடலான 'வந்தே மாதரம்' டிசம்பர் 27, 1911 அன்று கல்கத்தா காங்கிரஸ் மாநாட்டில் முதல் முறையாகப் பாடப்பட்டது.\n2. தேசிய கீதமான 'ஜன கண மன' 1896 கல்கத்தா காங்கிரஸ் மாநாட்டில் முதல் முறையாகப் பாடப்பட்டது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 3,
+        exp: "Both statements are incorrect because the dates are swapped: 'Vande Mataram' was first sung in 1896, and 'Jana Gana Mana' was first sung on 27 December 1911."
+    },
+    // 88 (a: 1 - Only 2)
+    {
+        qE: "Consider the following statements:\n1. The Constituent Assembly ceased to function completely after 24 January 1950.\n2. The Constituent Assembly continued as the provisional Parliament of India from 26 January 1950 until May 1952.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. ஜனவரி 24, 1950-க்குப் பிறகு அரசியலமைப்பு நிர்ணய சபை முற்றிலுமாகச் செயல்படுவதை நிறுத்தியது.\n2. ஜனவரி 26, 1950 முதல் மே 1952 வரை அரசியலமைப்பு நிர்ணய சபை இந்தியாவின் தற்காலிக நாடாளுமன்றமாகத் தொடர்ந்தது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 1,
+        exp: "Statement 1 is incorrect. Statement 2 is correct: the Assembly continued as India's provisional Parliament until the formation of the new Parliament in May 1952."
+    },
+    // 89 (a: 2 - Both 1 and 2)
+    {
+        qE: "Consider the following statements:\n1. Before its division, Yugoslavia had the largest constitution in the world.\n2. The Indian Constitution is a blend of flexibility and rigidity.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. பிரிவதற்கு முன்பு, உலகிலேயே மிகப்பெரிய அரசியலமைப்பை யூகோஸ்லாவியா கொண்டிருந்தது.\n2. இந்திய அரசியலமைப்பு நெகிழ்வுத்தன்மை மற்றும் நெகிழாத்தன்மை ஆகிய இரண்டின் கலவையாகும்.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 2,
+        exp: "Both statements are correct."
+    },
+    // 90 (a: 0 - Only 1)
+    {
+        qE: "Consider the following statements:\n1. The Cripps Proposal of 1942 for framing a constitution was rejected.\n2. The Nehru Report of 1928 demanded immediate complete independence without Dominion Status.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. அரசியலமைப்பை உருவாக்குவதற்கான 1942 கிரிப்ஸ் முன்மொழிவு நிராகரிக்கப்பட்டது.\n2. 1928 நேரு அறிக்கை டொமினியன் அந்தஸ்து இன்றி உடனடி முழு சுதந்திரத்தைக் கோரியது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 0,
+        exp: "Statement 1 is correct. Statement 2 is incorrect because the 1928 Nehru Report first demanded Dominion Status for India."
+    },
+    // 91 (a: 1 - Only 2)
+    {
+        qE: "Consider the following statements:\n1. After Partition, 229 members of the Constituent Assembly came from 29 Princely States.\n2. After Partition, 70 members of the Constituent Assembly came from 29 Princely States.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. பிரிவினைக்குப் பிறகு அரசியலமைப்பு நிர்ணய சபையின் 229 உறுப்பினர்கள் 29 சுதேச சமஸ்தானங்களிலிருந்து வந்தனர்.\n2. பிரிவினைக்குப் பிறகு அரசியலமைப்பு நிர்ணய சபையின் 70 உறுப்பினர்கள் 29 சுதேச சமஸ்தானங்களிலிருந்து வந்தனர்.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 1,
+        exp: "Statement 1 is incorrect (229 members came from 12 Indian Provinces). Statement 2 is correct."
+    },
+    // 92 (a: 3 - Neither 1 nor 2)
+    {
+        qE: "Consider the following statements:\n1. In the Berubari Case (1960), the Supreme Court declared the Preamble to be a part of the Indian Constitution.\n2. In the Kesavananda Bharati Case (1973), the Supreme Court declared that the Preamble is not a part of the Indian Constitution.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. 1960 பெருபாரி வழக்கில் முகவுரை இந்திய அரசியலமைப்பின் ஒரு பகுதி என்று உச்ச நீதிமன்றம் அறிவித்தது.\n2. 1973 கேசவானந்த பாரதி வழக்கில் முகவுரை இந்திய அரசியலமைப்பின் ஒரு பகுதி அல்ல என்று உச்ச நீதிமன்றம் அறிவித்தது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 3,
+        exp: "Both statements are incorrect because the two rulings are reversed: Berubari (1960) said it was NOT a part, and Kesavananda Bharati (1973) said it IS a part."
+    },
+    // 93 (a: 3 - Neither 1 nor 2)
+    {
+        qE: "Consider the following statements:\n1. Between 1947 and 1949, G. V. Mavalankar chaired the Constituent Assembly when it met as a Constituent Body.\n2. Dr. Rajendra Prasad chaired the Constituent Assembly when it met as a Legislative Body.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. 1947 முதல் 1949 வரை அரசியலமைப்பு நிர்ணய சபை அரசியலமைப்பு அமைப்பாகக் கூடியபோது ஜி. வி. மாவலங்கர் தலைமை தாங்கினார்.\n2. அரசியலமைப்பு நிர்ணய சபை சட்டமன்ற அமைப்பாகக் கூடியபோது டாக்டர் ராஜேந்திர பிரசாத் தலைமை தாங்கினார்.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 3,
+        exp: "Both statements are incorrect because the roles are swapped: Dr. Rajendra Prasad chaired the Constituent Body and G. V. Mavalankar chaired the Legislative Body."
+    },
+    // 94 (a: 1 - Only 2)
+    {
+        qE: "Consider the following statements:\n1. Indian Dominion Status on 15 August 1947 coincided with the 11th Session of the Constituent Assembly.\n2. Indian Dominion Status on 15 August 1947 coincided with the 5th Session of the Constituent Assembly.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. ஆகஸ்ட் 15, 1947 இந்திய டொமினியன் அந்தஸ்து அரசியலமைப்பு நிர்ணய சபையின் 11வது அமர்வுடன் ஒத்துப்போனது.\n2. ஆகஸ்ட் 15, 1947 இந்திய டொமினியன் அந்தஸ்து அரசியலமைப்பு நிர்ணய சபையின் 5வது அமர்வுடன் ஒத்துப்போனது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 1,
+        exp: "Statement 1 is incorrect. Statement 2 is correct: Indian Dominion Status on 15 August 1947 took place during the 5th Session of the Constituent Assembly."
+    },
+    // 95 (a: 2 - Both 1 and 2)
+    {
+        qE: "Consider the following statements:\n1. Both New Zealand and Israel are examples of countries with an unwritten constitution.\n2. India has an Independent and Integrated Judiciary.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. நியூசிலாந்து மற்றும் இஸ்ரேல் ஆகிய இரண்டும் எழுதப்படாத அரசியலமைப்பைக் கொண்ட நாடுகளுக்கு உதாரணங்கள்.\n2. இந்தியா சுதந்திரமான மற்றும் ஒருங்கிணைந்த நீதித்துறையைக் கொண்டுள்ளது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 2,
+        exp: "Both statements are correct."
+    },
+    // 96 (a: 0 - Only 1)
+    {
+        qE: "Consider the following statements:\n1. The Constituent Assembly set up 8 Major Committees and 14 Minor Committees.\n2. The Constituent Assembly held a total of 15 sessions over three years.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. அரசியலமைப்பு நிர்ணய சபை 8 பெரிய குழுக்களையும் 14 சிறிய குழுக்களையும் அமைத்தது.\n2. அரசியலமைப்பு நிர்ணய சபை மூன்று ஆண்டுகளில் மொத்தம் 15 அமர்வுகளை நடத்தியது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 0,
+        exp: "Statement 1 is correct (22 committees in total). Statement 2 is incorrect because the Assembly held 11 sessions over 2 years, 11 months, and 18 days."
+    },
+    // 97 (a: 1 - Only 2)
+    {
+        qE: "Consider the following statements:\n1. H. V. R. Iyengar was the Constitutional Adviser to the Constituent Assembly.\n2. S. N. Mukherjee was the Chief Draftsman of the Constitution in the Constituent Assembly.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. எச். வி. ஆர். ஐயங்கார் அரசியலமைப்பு நிர்ணய சபையின் அரசியலமைப்பு ஆலோசகராக இருந்தார்.\n2. எஸ். என். முகர்ஜி அரசியலமைப்பு நிர்ணய சபையில் அரசியலமைப்பின் தலைமை வரைவாளராக இருந்தார்.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 1,
+        exp: "Statement 1 is incorrect because Sir B. N. Rau was the Constitutional Adviser (H. V. R. Iyengar was Secretary). Statement 2 is correct."
+    },
+    // 98 (a: 0 - Only 1)
+    {
+        qE: "Consider the following statements:\n1. Nand Lal Bose illuminated the Hindi version of the Constitution written in calligraphy by Vasant Krishan Vaidya.\n2. Prem Behari Raizada designed the National Flag of India in 1921.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. வசந்த் கிருஷ்ணன் வைத்யா கையெழுத்தில் எழுதிய இந்தி அரசியலமைப்புப் பதிப்பை நந்தலால் போஸ் அழகுபடுத்தினார்.\n2. பிரேம் பிஹாரி ரைசாதா 1921-இல் இந்திய தேசியக் கொடியை வடிவமைத்தார்.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 0,
+        exp: "Statement 1 is correct. Statement 2 is incorrect because Pingali Venkayya designed the National Flag in 1921."
+    },
+    // 99 (a: 3 - Neither 1 nor 2)
+    {
+        qE: "Consider the following statements:\n1. The motto of the National Emblem of India is 'Vande Mataram'.\n2. The National Emblem of India was adopted on 22 July 1947.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. இந்தியாவின் தேசியச் சின்னத்தின் குறிக்கோள் 'வந்தே மாதரம்' ஆகும்.\n2. இந்தியாவின் தேசியச் சின்னம் ஜூலை 22, 1947 அன்று ஏற்றுக்கொள்ளப்பட்டது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 3,
+        exp: "Both statements are incorrect. The motto is 'Satyameva Jayate', and the National Emblem was adopted on 26 January 1950 (22 July 1947 was the National Flag)."
+    },
+    // 100 (a: 2 - Both 1 and 2)
+    {
+        qE: "Consider the following statements:\n1. In the Constituent Assembly, 4 seats were originally allotted to Chief Commissioners' Provinces.\n2. Both Fundamental Rights and the Basic Structure belong to the rigid parts of the Indian Constitution.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. அரசியலமைப்பு நிர்ணய சபையில் முதலில் 4 இடங்கள் தலைமை ஆணையர் மாகாணங்களுக்கு ஒதுக்கப்பட்டன.\n2. அடிப்படை உரிமைகள் மற்றும் அடிப்படைக் கட்டமைப்பு ஆகிய இரண்டும் இந்திய அரசியலமைப்பின் நெகிழாப் பகுதிகளைச் சேர்ந்தவை.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 2,
+        exp: "Both statements are correct."
+    }
+];
+
+let quizData = [];
+let currentQ = 0;
+let answers = [];
+let status = []; // 0: Not Visited, 1: Not Answered, 2: Answered, 3: Marked, 4: Answered & Marked
+
+// Shuffle array algorithm
+function shuffleArray(array) {
+    let shuffled = array.slice();
+    for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+    return shuffled;
+}
+
+// Switch Views
+function switchView(viewId) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.getElementById(viewId).classList.add('active');
+}
+
+function startQuiz() {
+    quizData = shuffleArray(baseQuizData);
+   answers = new Array(quizData.length).fill(null);
+   status = new Array(quizData.length).fill(0);
+    
+    switchView('view-quiz');
+    
+    buildPalette();
+    loadQuestion(0);
+    startTimer();
+    
+    if(window.innerWidth <= 768) {
+        document.getElementById('close-palette-btn').style.display = 'block';
+    }
+}
+
+function buildPalette() {
+    const grid = document.getElementById('palette-grid');
+    grid.innerHTML = '';
+    for(let i=0; i<quizData.length; i++) {
+        let bubble = document.createElement('div');
+        bubble.className = 'q-bubble status-' + status[i];
+        bubble.innerText = (i+1);
+        bubble.id = 'pb-' + i;
+        bubble.onclick = () => jumpToQuestion(i);
+        grid.appendChild(bubble);
+    }
+}
+
+function syncAnswer() {
+    let selected = document.querySelector('input[name="opt"]:checked');
+    if(selected) {
+        answers[currentQ] = parseInt(selected.value);
+    } else {
+        answers[currentQ] = null;
+    }
+}
+
+function updatePaletteCSS() {
+    for(let i=0; i<quizData.length; i++) {
+        let bubble = document.getElementById('pb-' + i);
+        bubble.className = 'q-bubble status-' + status[i];
+        if(i === currentQ) bubble.classList.add('active');
+    }
+}
+
+function loadQuestion(index) {
+    if(status[currentQ] === 0) {
+        status[currentQ] = (answers[currentQ] !== null) ? 2 : 1;
+    }
+    
+    currentQ = index;
+    if(status[currentQ] === 0) status[currentQ] = 1;
+
+    document.getElementById('q-no').innerText = "Question " + (currentQ + 1);
+    
+    // Format statement questions with line breaks
+    let qTextEn = quizData[currentQ].qE.replace(/\n/g, "<br>");
+    let qTextTa = quizData[currentQ].qT.replace(/\n/g, "<br>");
+    
+    document.getElementById('q-text-en').innerHTML = qTextEn;
+    document.getElementById('q-text-ta').innerHTML = qTextTa;
+
+    let optHtml = '';
+    for(let i=0; i<4; i++) {
+        let checked = (answers[currentQ] === i) ? 'checked' : '';
+        optHtml += `
+            <label class="option-label">
+                <input type="radio" name="opt" value="${i}" ${checked} onchange="syncAnswer()">
+                <div>
+                    <div>${quizData[currentQ].oE[i]}</div>
+                    <div style="color: var(--text-secondary); font-size: 0.9rem; margin-top: 4px;">${quizData[currentQ].oT[i]}</div>
+                </div>
+            </label>
+        `;
+    }
+    document.getElementById('options-container').innerHTML = optHtml;
+    
+    // Clear scroll position to top of container when moving to a new question
+    document.querySelector('.question-scroll-area').scrollTop = 0;
+    
+    updatePaletteCSS();
+}
+
+function jumpToQuestion(i) {
+    syncAnswer();
+    loadQuestion(i);
+    if(window.innerWidth <= 768) togglePalette();
+}
+
+function saveAndNext() {
+    syncAnswer();
+    status[currentQ] = (answers[currentQ] !== null) ? 2 : 1;
+    if(currentQ < quizData.length - 1) loadQuestion(currentQ + 1);
+    else updatePaletteCSS();
+}
+
+function markAndNext() {
+    syncAnswer();
+    status[currentQ] = (answers[currentQ] !== null) ? 4 : 3;
+    if(currentQ < quizData.length - 1) loadQuestion(currentQ + 1);
+    else updatePaletteCSS();
+}
+
+function clearResponse() {
+    answers[currentQ] = null;
+    status[currentQ] = 1;
+    loadQuestion(currentQ);
+}
+
+function prevQuestion() {
+    syncAnswer();
+    if(currentQ > 0) loadQuestion(currentQ - 1);
+}
+
+function togglePalette() {
+    document.getElementById('palette').classList.toggle('open');
+}
+
+// Timer Logic
+let timeLimit = 30 * 60; // 15 mins
+let timerInterval;
+
+function startTimer() {
+    timerInterval = setInterval(() => {
+        timeLimit--;
+        let m = Math.floor(timeLimit / 60).toString().padStart(2, '0');
+        let s = (timeLimit % 60).toString().padStart(2, '0');
+        document.getElementById('timer').innerText = m + ':' + s;
+        if(timeLimit <= 0) {
+            clearInterval(timerInterval);
+            submitExam();
+        }
+    }, 1000);
+}
+
+// Custom Submit Modals
+function showSubmitConfirm() {
+    syncAnswer();
+    let unattempted = answers.filter(a => a === null).length;
+    let warningTxt = document.getElementById('unanswered-warning');
+    if(unattempted > 0) {
+        warningTxt.innerText = `You have ${unattempted} unattempted questions!`;
+        warningTxt.style.display = 'block';
+    } else {
+        warningTxt.style.display = 'none';
+    }
+    document.getElementById('confirm-modal').style.display = 'flex';
+}
+
+function closeSubmitConfirm() {
+    document.getElementById('confirm-modal').style.display = 'none';
+}
+
+function submitExam() {
+    clearInterval(timerInterval);
+    document.getElementById('confirm-modal').style.display = 'none';
+    syncAnswer();
+    
+    let correct = 0, wrong = 0, unattempted = 0;
+    
+    quizData.forEach((q, i) => {
+        if(answers[i] === null) unattempted++;
+        else if(answers[i] === q.a) correct++;
+        else wrong++;
+    });
+    
+    let score = correct - (wrong * 0.3333);
+    
+    document.getElementById('res-score').innerText = score.toFixed(2);
+    document.getElementById('res-correct').innerText = correct;
+    document.getElementById('res-wrong').innerText = wrong;
+    document.getElementById('res-unattempted').innerText = unattempted;
+    document.getElementById('out-of-text').innerText = `(Out of ${quizData.length})`;
+    switchView('view-results');
+}
+
+// Detailed Review with Tabs
+function showDetailedReview() {
+    let htmlCorrect = '';
+    let htmlWrong = '';
+    let htmlUnattempted = '';
+    
+    quizData.forEach((q, i) => {
+        let isAttempted = answers[i] !== null;
+        let isCorrect = isAttempted && answers[i] === q.a;
+        let cssClass = !isAttempted ? 'unattempted' : (isCorrect ? 'correct' : 'wrong');
+        
+        let chosenText = isAttempted ? q.oE[answers[i]] : "None";
+        let correctText = q.oE[q.a];
+        
+        let qText = q.qE.replace(/\n/g, "<br>");
+        let tagHtml = !isAttempted ? `<span class="answer-tag tag-unattempted">Unattempted</span>` : 
+                      isCorrect ? `<span class="answer-tag tag-correct">Correct (+1.0)</span>` : 
+                      `<span class="answer-tag tag-wrong">Incorrect (-0.33)</span>`;
+                      
+        let explanationText = q.exp || `The correct answer is ${correctText}.`;
+        
+        let itemHtml = `
+            <div class="review-item ${cssClass}">
+                <strong style="font-size: 1.1rem; color: #fff;">Q${i+1}: ${qText}</strong><br>
+                ${tagHtml}
+                <div style="margin-top: 15px; font-size: 0.95rem; display: grid; gap: 8px;">
+                    <div><span style="color: var(--text-secondary)">Your Answer:</span> <span style="color: ${!isAttempted ? '#9e9e9e' : isCorrect ? 'var(--color-answered)' : 'var(--color-not-answered)'}">${chosenText}</span></div>
+                    <div><span style="color: var(--text-secondary)">Correct Answer:</span> <span style="color: var(--color-answered); font-weight: bold;">${correctText}</span></div>
+                </div>
+                <div class="explanation-box">
+                    <strong style="color: var(--primary-cyan);">Explanation:</strong><br>
+                    ${explanationText}
+                </div>
+            </div>
+        `;
+        
+        if (!isAttempted) htmlUnattempted += itemHtml;
+        else if (isCorrect) htmlCorrect += itemHtml;
+        else htmlWrong += itemHtml;
+    });
+    
+    // Inject Content
+    document.getElementById('review-content-correct').innerHTML = htmlCorrect || "<div style='text-align:center; padding: 30px; color: var(--text-secondary);'>No correct answers recorded in this session.</div>";
+    document.getElementById('review-content-wrong').innerHTML = htmlWrong || "<div style='text-align:center; padding: 30px; color: var(--color-answered); font-weight: bold;'>Amazing job! You had no incorrect answers!</div>";
+    document.getElementById('review-content-unattempted').innerHTML = htmlUnattempted || "<div style='text-align:center; padding: 30px; color: var(--text-secondary);'>You attempted every single question. Great effort!</div>";
+    
+    // Setup Tab counts
+    document.getElementById('tab-count-correct').innerText = document.getElementById('res-correct').innerText;
+    document.getElementById('tab-count-wrong').innerText = document.getElementById('res-wrong').innerText;
+    document.getElementById('tab-count-unattempted').innerText = document.getElementById('res-unattempted').innerText;
+    
+    // Display Section
+    document.getElementById('post-exam-actions').style.display = 'none';
+    document.getElementById('detailed-review-section').style.display = 'block';
+    
+    // Default to the first tab that has data
+    if (htmlWrong) switchTab('wrong');
+    else if (htmlCorrect) switchTab('correct');
+    else switchTab('unattempted');
+}
+
+function switchTab(tabId) {
+    // Reset buttons and content visibility
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+    
+    // Activate chosen tab
+    document.querySelector(`.tab-btn[data-tab="${tabId}"]`).classList.add('active');
+    document.getElementById(`review-content-${tabId}`).classList.add('active');
+}
+</script>
+</body>
+</html>
